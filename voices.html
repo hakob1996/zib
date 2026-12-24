@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Pick Zib's voice</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#2a1633;color:#fff}h1{font-size:28px;margin:0 0 6px}p{margin:0 0 18px;max-width:60ch;color:#e9dff0}#v{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;max-width:980px}button{font:inherit;font-weight:700;text-align:left;padding:12px 14px;min-height:64px;border-radius:14px;border:2px solid #5c3d6b;background:#3a2146;color:#fff;cursor:pointer}button small{display:block;font-weight:400;color:#cdbdd8}button:hover{border-color:#ff7a5c}button.on{background:#ff7a5c;border-color:#ff7a5c;color:#2a1633}button.on small{color:#2a1633}button:focus-visible{outline:3px solid #fff;outline-offset:2px}#s{margin-top:18px;min-height:28px;font-weight:700}</style>
+<h1>Pick Zib's voice</h1>
+<p>Press a name and Zib says hello in that voice. Tell Claude the names you like. Each press is one short talk on the Google voice service.</p>
+<div id="v"></div><div id="s" aria-live="polite"></div>
+<script>
+const V=[["Puck","upbeat (now)"],["Zephyr","bright"],["Leda","youthful"],["Fenrir","excitable"],["Laomedeia","upbeat"],["Sadachbia","lively"],["Autonoe","bright"],["Aoede","breezy"],["Achird","friendly"],["Sulafat","warm"],["Callirrhoe","easy-going"],["Umbriel","easy-going"],["Zubenelgenubi","casual"],["Despina","smooth"],["Algieba","smooth"],["Achernar","soft"],["Vindemiatrix","gentle"],["Enceladus","breathy"],["Iapetus","clear"],["Erinome","clear"],["Kore","firm"],["Orus","firm"],["Alnilam","firm"],["Schedar","even"],["Pulcherrima","forward"],["Charon","informative"],["Rasalgethi","informative"],["Sadaltager","knowledgeable"],["Gacrux","mature"],["Algenib","gravelly"]];
+const box=document.getElementById("v"),say=t=>document.getElementById("s").textContent=t;let cur=null;
+for(const[n,d]of V){const b=document.createElement("button");b.type="button";b.innerHTML=n+"<small>"+d+"</small>";b.onclick=()=>go(n,b);box.append(b)}
+async function go(name,btn){
+ if(cur)cur();for(const b of box.children)b.classList.remove("on");btn.classList.add("on");say(name+": connecting…");
+ const AC=window.AudioContext||window.webkitAudioContext,out=new AC({sampleRate:24000});out.resume().catch(()=>{});let ws=null,t=0,off=false,got=false;
+ cur=()=>{off=true;try{ws&&ws.close()}catch{}try{out.close()}catch{}};
+ let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site=heyzib&gv="+name,{cache:"no-store"});j=await r.json();if(!r.ok)return say(name+": "+(j.error==="slow down"?"too fast, wait a minute and press again":j.error==="daily limit"?"today's limit is used up":"not available ("+(j.error||r.status)+")"))}catch{return say(name+": the server did not answer")}
+ if(off)return;
+ ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
+ ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
+ ws.onclose=e=>{if(!off&&!got)say(name+": not available ("+(e.reason||e.code)+")")};
+ ws.onmessage=e=>{let d=e.data;if(typeof d!=="string")d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
+  if(m.setupComplete){ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:"[page]\nWebsite: a voice test.\n[start] Greeting: Hi, I'm Zib! Looking for something? Tell me what you need and I'll run and grab it for you."}]}],turnComplete:true}}));return}
+  const c=m.serverContent;if(!c)return;
+  for(const p of c.modelTurn&&c.modelTurn.parts||[])if(p.inlineData&&p.inlineData.data){if(!got){got=true;say(name+": speaking")}const bin=atob(p.inlineData.data),n=bin.length>>1,buf=out.createBuffer(1,n,24000),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;if(v>32767)v-=65536;ch[i]=v/32768}const s=out.createBufferSource();s.buffer=buf;s.connect(out.destination);t=Math.max(t,out.currentTime+.05);s.start(t);t+=buf.duration}
+  if(c.turnComplete){say(name+": done. Press another, or the same one again.");try{ws.close()}catch{}}};
+}
+</script>
