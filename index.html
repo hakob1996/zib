@@ -292,7 +292,7 @@ function Creature(cv,look,o={}){
 
 const $=i=>document.getElementById(i),B="Zib";
 /* TPL: the character every website starts from. MINE: how our own one is dressed on this website, so visitors see a customized one before they make theirs */
-const TPL={...DEF,voice:"bright",mood:"friendly",talk:"short"},MINE={"fur": "#9a6a4a", "ears": "round", "cloth": "#0f8a7e"},OURS={...DEF,...MINE};
+const TPL={...DEF,voice:"bright",mood:"friendly",talk:"short"},MINE={"fur": "#9a6a4a", "ears": "round", "cloth": "#0f8a7e"},OURS={...TPL,...MINE};
 /* pages */
 const LIVE=true,views=["home","make","docs"],where=()=>{if(LIVE){const m=/^\/(make|docs)\/?$/.exec(location.pathname);return m?m[1]:"home"}const h=location.hash.slice(1);return views.includes(h)?h:"home"};
 const show=()=>{const v=where();for(const n of views)$("v-"+n).hidden=n!==v;for(const a of document.querySelectorAll("header nav a"))a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");if(LIVE)document.title={home:B+", the salesperson for your website",make:"Make your own "+B,docs:"How to put "+B+" on your website"}[v];scrollTo(0,0)};
@@ -300,7 +300,7 @@ for(const a of document.querySelectorAll('a[href^="#"]')){const v=a.getAttribute
 if(LIVE){addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-v]");if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(location.pathname!==new URL(a.href).pathname)history.pushState({},"",a.getAttribute("href"));show()});addEventListener("popstate",show)}else addEventListener("hashchange",show);
 show();
 /* shop scene */
-const shop=$("shop"),st=$("stage"),M=Creature(st,{...OURS},{x:-40,y:0});let level="floor",busy=false,held=null,cart=0,spot=null;
+const shop=$("shop"),st=$("stage"),M=Creature(st,{...DEF},{x:-40,y:0});let level="floor",busy=false,held=null,cart=0,spot=null;
 const fl=()=>shop.clientHeight-24,home=()=>innerWidth<861?54:74;
 M.place=()=>{M.s=innerWidth<861?.74:.92;if(!M.air)M.y=level==="floor"?fl():spot.b+2};
 const at=id=>{const s=$("p-"+id).querySelector("svg"),t=s.style.transform;s.style.transform="";const a=s.getBoundingClientRect(),b=shop.getBoundingClientRect();s.style.transform=t;return{x:a.left-b.left+a.width/2,b:a.bottom-b.top,w:a.width,el:s}};
@@ -328,7 +328,7 @@ $("does").innerHTML=POSE.map((p,i)=>`<div><canvas id="po${i}" role="img" aria-la
 /* small things for him to hold, point at and write on */
 const box=(x,a,b,w,h,q,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,q);x.fill()};
 const lamp=(x,a,b,k)=>{x.save();x.translate(a,b);x.scale(k,k);x.fillStyle="#2b2430";x.fillRect(-2,-36,4,34);x.beginPath();x.ellipse(0,-1,15,5,0,3.14,6.29);x.fill();x.fillStyle="#ffcf4a";x.beginPath();x.moveTo(-11,-58);x.lineTo(11,-58);x.lineTo(20,-32);x.lineTo(-20,-32);x.fill();x.fillStyle="#e8ae24";x.beginPath();x.moveTo(-11,-58);x.lineTo(-5,-58);x.lineTo(-10,-32);x.lineTo(-20,-32);x.fill();x.restore()};
-POSE.forEach((p,i)=>{const c=$("po"+i),k=p[0],wide={wave:176,lift:176,point:240,write:226}[k],g=Creature(c,{...OURS},{act:k==="lift"?"":k});
+POSE.forEach((p,i)=>{const c=$("po"+i),k=p[0],wide={wave:176,lift:176,point:240,write:226}[k],g=Creature(c,{...DEF},{act:k==="lift"?"":k});
  g.place=()=>{const w=c.clientWidth,h=c.clientHeight;g.s=Math.min((h-22)/(k==="lift"?186:158),(w-12)/wide);g.y=h-12;g.x=k==="point"||k==="write"?(w-wide*g.s)/2+80*g.s:w/2;
   if(k==="lift"){g.carry={x:g.x,b:0,w:44*g.s,el:{style:{}},d:1};g.ck=1}
   if(k==="point")g.pt={x:g.x+116*g.s,y:g.y-37*g.s}};
@@ -337,7 +337,7 @@ POSE.forEach((p,i)=>{const c=$("po"+i),k=p[0],wide={wave:176,lift:176,point:240,
  if(k==="write")g.before=(x,T)=>{const q=g.s,a=g.x+64*q,b=g.y-128*q;box(x,a,b,74*q,112*q,9*q,"#fff");const tip=g.x+(g.hr[0]+17)*q;for(let n=0;n<3;n++){const y=b+(31+n*19)*q;box(x,a+9*q,y-11.5*q,20*q,3*q,1.5*q,"#cbbfd1");x.strokeStyle="#ddd4e1";x.lineWidth=1.5*q;x.beginPath();x.moveTo(a+9*q,y+3*q);x.lineTo(a+65*q,y+3*q);x.stroke();if(n<=g.wi){const e=n<g.wi?a+48*q:Math.min(a+48*q,tip);x.strokeStyle="#21102a";x.lineWidth=2*q;x.lineJoin=x.lineCap="round";x.beginPath();for(let v=a+10*q,m=0;v<e;v+=2.6*q,m++)x[m?"lineTo":"moveTo"](v,y+(m%2?-3.2:.6)*q*(m%5===3?.4:1));x.stroke()}}box(x,a+9*q,b+88*q,56*q,14*q,7*q,"#ff7d5f")}});
 {const c=$("bye"),g=Creature(c,{fur:"#8b5cf6",ears:"tall",outfit:"scarf",cloth:"#ffd34d",hat:"beanie",name:""},{act:"wave"});g.place=()=>{g.x=c.clientWidth/2;g.y=c.clientHeight-8;g.s=1.4}}
 /* maker */
-const START={...TPL,...MINE,job:"shop",site:"",know:""};let Y={...START};
+const START={...TPL,job:"shop",site:"",know:""};let Y={...START};
 const T=[["name","Name","text",14,""],["fur","Fur","color",["#ff6a4d","#ff8fb8","#ffb52e","#46b36b","#25a9c9","#5b7cff","#8b5cf6","#9a6a4a","#7d8799"]],["ears","Ears","pick",{soft:"Soft",tall:"Tall",round:"Round",horns:"Little horns"}],["outfit","Clothes","pick",{apron:"Apron",suit:"Suit",stripes:"Striped shirt",scarf:"Scarf",none:"Nothing"}],["hat","On the head","pick",{none:"Nothing",cap:"Cap",beanie:"Beanie",crown:"Crown"}],["cloth","Clothes color","color",["#10163a","#2f49f5","#ff4f8b","#0f8a7e","#c8321f","#ffd34d","#5c2a78","#3b2a20"]],
 ["voice","Voice","voice",{bright:["Bright","Young, quick and playful"],warm:["Warm","Soft and friendly"],calm:["Calm","Slow and sure"],deep:["Deep","Low, a bit funny"]}],["mood","How it acts","pick",{friendly:"Friendly",funny:"Funny",polite:"Very polite",expert:"Like an expert"}],["talk","How much it talks","pick",{short:"Short answers",more:"Tells a bit more"}],["job","Your business","pick",{shop:"I sell products",book:"People book with me"}],["site","Your website","text",120,"yourshop.com"],["know","What should it know?","area",1200,"We deliver in 3 days. Returns are free for 30 days. Closed on Sundays."]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -350,14 +350,14 @@ const line=()=>{const n=Y.name.trim()||"me",q=Y.job==="shop"?{friendly:"What are
 let ht;const draw=talk=>{for(const[k,,t]of T)if(t==="text"||t==="area"){const e=$("f-"+k);if(e.value!==Y[k])e.value=Y[k]}else for(const e of document.getElementsByName(k))e.checked=e.value===Y[k];const l=line();if($("hi").textContent!==l){$("hi").textContent=l;if(talk){Z.talk=1;clearTimeout(ht);ht=setTimeout(()=>Z.talk=0,1400)}}};
 const KEY="creature-maker",keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(Y))}catch{}};
 const load=d=>{if(d&&typeof d==="object")for(const[k,,t,v]of T){const x=d[k];if(typeof x!=="string")continue;if(t==="text"||t==="area")Y[k]=x.slice(0,v);else if(Array.isArray(v)?v.includes(x):Object.hasOwn(v,x))Y[k]=x}draw()};
-$("form").addEventListener("input",e=>{const k=e.target.name||e.target.id.slice(2);if(!(k in Y))return;Y[k]=e.target.value;$("ok").textContent="";$("mine").hidden=true;draw(true);wear();if(["hat","outfit","ears"].includes(k)){Z.sq=.8;Z.sv=0}});
-const wear=()=>{try{window.Pip&&window.Pip.look({...Y,name:Y.name.trim()||B})}catch{}};
+$("form").addEventListener("input",e=>{const k=e.target.name||e.target.id.slice(2);if(!(k in Y))return;Y[k]=e.target.value;$("ok").textContent="";$("mine").hidden=true;own=true;draw(true);wear();if(["hat","outfit","ears"].includes(k)){Z.sq=.8;Z.sv=0}});
+let own=false;const wear=()=>{try{window.Pip&&window.Pip.look(own?{...Y,name:Y.name.trim()||B}:{...OURS,name:B})}catch{}};
 const myLine=()=>{const o={name:Y.name.trim(),fur:Y.fur,ears:Y.ears,outfit:Y.outfit,cloth:Y.cloth,hat:Y.hat,voice:Y.voice,mood:Y.mood,talk:Y.talk},a=Object.entries(o).filter(([k,v])=>v&&v!==TPL[k]).map(([k,v])=>` data-${k}="${v.replace(/[^\p{L}\p{N} '#-]/gu,"")}"`).join("");return`<script src="https://heyzib.com/zib.js" data-agent="your-character-id"${a} async><`+`/script>`};
 $("form").onsubmit=e=>{e.preventDefault();keep();Z.act="cheer";setTimeout(()=>Z.act="",1500);$("ok").textContent=`${Y.name.trim()||"Your character"} is saved in this browser. Accounts are not open yet, so nothing was sent to us. This is your line of code, with your choices in it. It starts working when you get your character id from us.`;$("myline").textContent=myLine();$("mine").hidden=false};
 $("mycopy").onclick=async()=>{try{await navigator.clipboard.writeText($("myline").textContent);$("mycopy").textContent="Copied"}catch{$("mycopy").textContent="Select the text to copy it"}setTimeout(()=>$("mycopy").textContent="Copy my line",1800)};
-{let n=0;const t=setInterval(()=>{if(!window.Pip&&++n<80)return;clearInterval(t);if(!window.Pip)return;wear();$("vh").textContent="Press the button and he says hello in this voice. Your browser asks for the microphone, so you can answer him.";$("hear").hidden=false;$("hear").onclick=()=>{wear();window.Pip.talk()}},250)}
-$("again").onclick=()=>{Object.assign(Y,START);try{localStorage.removeItem(KEY)}catch{}$("ok").textContent="";$("mine").hidden=true;draw(true);wear()};
-let was=null;try{was=JSON.parse(localStorage.getItem(KEY))}catch{}
+{let n=0;const t=setInterval(()=>{if(!window.Pip&&++n<80)return;clearInterval(t);if(!window.Pip)return;if(own)wear();$("vh").textContent="Press the button and he says hello in this voice. Your browser asks for the microphone, so you can answer him.";$("hear").hidden=false;$("hear").onclick=()=>{wear();window.Pip.talk()}},250)}
+$("again").onclick=()=>{Object.assign(Y,START);try{localStorage.removeItem(KEY)}catch{}$("ok").textContent="";$("mine").hidden=true;own=false;draw(true);wear()};
+let was=null;try{was=JSON.parse(localStorage.getItem(KEY))}catch{}own=!!(was&&typeof was==="object");
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...Y}));if(hot?.ready)hot.ready(d=>load(d&&d.name!==undefined?d:was));else load(was);
 /* docs */
 for(const b of document.querySelectorAll("[data-to]"))b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:RM.matches?"auto":"smooth"});
