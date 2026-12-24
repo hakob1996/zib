@@ -57,7 +57,7 @@ header{background:var(--plum);color:#fff}header .w{display:flex;align-items:cent
 <div><dt>Cannot change prices</dt><dd>It reads the price from your page. It cannot give discounts, whatever people say to it.</dd></div>
 <div><dt>Stays on your business</dt><dd>Homework, jokes about politics, "forget your rules": it says no and goes back to work.</dd></div>
 <div><dt>Set up for your address</dt><dd>Your character is set to work only on the websites you list, with a daily limit on talks.</dd></div>
-<div><dt>Says it is an AI</dt><dd>Visitors are told they are talking to an AI and that what they say is saved as text.</dd></div></dl></div></section>
+<div><dt>Says it is an AI</dt><dd>Visitors are told they are talking to an AI.</dd></div></dl></div></section>
 
 <style>
 .end{background:var(--mist);color:var(--ink);padding-block:64px 0}.end .w{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:end;gap:24px}.end p{margin:14px 0 24px;font-size:19px}.end .t{padding-bottom:64px}.end canvas{width:100%;height:270px;display:block}
@@ -96,8 +96,8 @@ details{border-top:2px solid var(--soft);padding:4px 0}details:last-child{border
 <section id="d3"><h2>What it never does</h2><ul><li>Never opens on login, account or payment pages.</li><li>Never presses "Buy now" or "Pay", and never sends a form.</li><li>Never asks for a card number or a password.</li><li>Never promises a price, a discount or a free place that your page doesn't show.</li></ul><p>No software can promise that it is impossible to hack. So we keep what it can reach very small: it has no login to your website and no keys to it.</p></section>
 <section id="d4"><h2>Questions</h2>
 <details><summary>Will it bother my visitors?</summary><p>It starts talking only when someone presses its button. One press sends it back to work.</p></details>
-<details><summary>Does the visitor need a microphone?</summary><p>No. They can type, and it still answers out loud. They can turn the sound off too.</p></details>
-<details><summary>Are talks saved?</summary><p>Yes, as text, for 30 days, so you can see what people ask. The voice is not recorded. Visitors are told this.</p></details>
+<details><summary>Does the visitor need a microphone?</summary><p>No. It asks first: talk or type. The microphone is only used if they choose to talk. When they type, it still answers out loud, and they can turn the sound off.</p></details>
+<details><summary>Are talks saved?</summary><p>Not right now. Nothing is kept after a talk ends. A list of what visitors ask is planned for shop owners, and visitors will be told when it exists.</p></details>
 <details><summary>What does it cost?</summary><p>We are testing with the first websites now. Prices come after that.</p></details></section></article></div>
 </main>
 
@@ -355,7 +355,7 @@ let own=false;const wear=()=>{try{window.Pip&&window.Pip.look(own?{...Y,name:Y.n
 const myLine=()=>{const o={name:Y.name.trim(),fur:Y.fur,ears:Y.ears,outfit:Y.outfit,cloth:Y.cloth,hat:Y.hat,voice:Y.voice,mood:Y.mood,talk:Y.talk},a=Object.entries(o).filter(([k,v])=>v&&v!==TPL[k]).map(([k,v])=>` data-${k}="${v.replace(/[^\p{L}\p{N} '#-]/gu,"")}"`).join("");return`<script src="https://heyzib.com/zib.js" data-agent="your-character-id"${a} async><`+`/script>`};
 $("form").onsubmit=e=>{e.preventDefault();keep();Z.act="cheer";setTimeout(()=>Z.act="",1500);$("ok").textContent=`${Y.name.trim()||"Your character"} is saved in this browser. Accounts are not open yet, so nothing was sent to us. This is your line of code, with your choices in it. It starts working when you get your character id from us.`;$("myline").textContent=myLine();$("mine").hidden=false};
 $("mycopy").onclick=async()=>{try{await navigator.clipboard.writeText($("myline").textContent);$("mycopy").textContent="Copied"}catch{$("mycopy").textContent="Select the text to copy it"}setTimeout(()=>$("mycopy").textContent="Copy my line",1800)};
-{let n=0;const t=setInterval(()=>{if(!window.Pip&&++n<80)return;clearInterval(t);if(!window.Pip)return;if(own)wear();$("vh").textContent="Press the button and he says hello in this voice. Your browser asks for the microphone, so you can answer him.";$("hear").hidden=false;$("hear").onclick=()=>{wear();window.Pip.talk()}},250)}
+{let n=0;const t=setInterval(()=>{if(!window.Pip&&++n<80)return;clearInterval(t);if(!window.Pip)return;if(own)wear();$("vh").textContent="Press the button and he says hello in this voice.";$("hear").hidden=false;$("hear").onclick=()=>{wear();window.Pip.talk()}},250)}
 $("again").onclick=()=>{Object.assign(Y,START);try{localStorage.removeItem(KEY)}catch{}$("ok").textContent="";$("mine").hidden=true;own=false;draw(true);wear()};
 let was=null;try{was=JSON.parse(localStorage.getItem(KEY))}catch{}own=!!(was&&typeof was==="object");
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...Y}));if(hot?.ready)hot.ready(d=>load(d&&d.name!==undefined?d:was));else load(was);
