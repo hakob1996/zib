@@ -7,7 +7,7 @@ This repository holds Zib's public website and the files other websites load.
 A website adds Zib with one line, pasted once just before `</body>`:
 
 ```html
-<script src="https://hakob1996.github.io/zib/zib.js" data-agent="YOUR-ZIB-ID" async></script>
+<script src="https://heyzib.com/zib.js" data-agent="YOUR-ZIB-ID" async></script>
 ```
 
 The files here are built elsewhere. Please don't edit them by hand.
