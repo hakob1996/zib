@@ -26,6 +26,7 @@ const S=SET[T],out=document.getElementById("out"),log=[];const say=x=>{log.push(
  const contents=[{role:"user",parts:[{text:"[page]\n"+intro+"\n[start] Greeting: "+S.hello}]},{role:"model",parts:[{text:S.hello}]}];
  const url=API+"/api/say?site="+S.site+"&name=Zib&mood=friendly&talk=short";
  say("TEST "+T+" | "+DAY);
+ try{const g=await (await fetch(url)).json();say("GREETING FROM THE SERVER: "+(g.hello||JSON.stringify(g)))}catch(e){say("greeting error "+e)}
  for(const line of S.lines){say("\n> "+line);contents.push({role:"user",parts:[{text:line}]});
   for(let i=0;i<4;i++){let j;try{const r=await fetch(url,{method:"POST",body:JSON.stringify({contents})});j=await r.json();if(!r.ok){say("ERROR "+r.status+" "+JSON.stringify(j));return}}catch(e){say("ERROR "+e);return}
    contents.push(j.content);if(j.text)say("Zib: "+j.text);
