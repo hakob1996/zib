@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Zib test bench: voice model, scripted</title>
+<body style="font:14px/1.5 ui-monospace,monospace;padding:16px;white-space:pre-wrap;word-break:break-word"><div id="o">starting…</div>
+<script>
+/* A test bench for the voice model. It sends a set of visitor lines as text and shows what Zib says and does. No sound is played. For testing only. */
+const P=new URLSearchParams(location.search),o=document.getElementById("o"),log=x=>{o.textContent+="\n"+x};
+const LINES=(P.get("l")||"what do you do|that's it?|make me buy you").split("|");
+const PAGE="Today for this visitor: Friday, December 25, 2026, 3:10 PM\n\nWebsite text:\nZib. A little salesperson who lives on your website. Zib greets your visitors, talks with them, brings them the right product and puts it in the cart. You add one line of code.\nPlaces on this page: Home, Make yours, Docs. Sample shop Hearth & Oak.\nWhat Zib does all day: Says hello, Brings things, Points, Fills in forms.\nBuilt so nobody can use it against you: Never on private pages. Never presses pay. Cannot change prices. Stays on your business. Set up for your address. Says it is an AI.\n\nProducts on this page (JSON):\n"+JSON.stringify([{id:"p0",name:"Oslo armchair",price:"$420",canAdd:true},{id:"p1",name:"Lull floor lamp",price:"$148",canAdd:true},{id:"p2",name:"Round oak table",price:"$680",canAdd:true}]);
+(async()=>{
+ o.textContent="voice model test";
+ let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site=heyzib&name=Zib&mood=friendly&talk=short",{cache:"no-store"});j=await r.json();if(!j.token)return log("pass failed "+r.status+" "+JSON.stringify(j))}catch(e){return log("pass failed "+e)}
+ const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
+ let said="",i=-1,audio=0;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
+ const next=()=>{i++;if(i>=LINES.length){log("\nDONE");ws.close();return}log("\n> "+LINES[i]);said="";audio=0;send(LINES[i])};
+ ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
+ ws.onclose=e=>{if(i<LINES.length)log("closed "+e.code+" "+(e.reason||""))};
+ ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
+  if(m.setupComplete){send("[page]\n"+PAGE+"\n[start] Greeting: "+j.hello);return}
+  const sc=m.serverContent;
+  if(sc){for(const p of sc.modelTurn?.parts||[])if(p.inlineData)audio+=p.inlineData.data.length*3/4|0;
+   if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;
+   if(sc.turnComplete){log("Zib: "+(said.trim()||"(said nothing)")+"   ["+(audio/48000).toFixed(1)+" s of speech]");setTimeout(next,600)}return}
+  if(m.toolCall){log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:"Done."}}))}}))}};
+ setTimeout(()=>{if(ws.readyState<2){log("time up");ws.close()}},90000);
+})();
+</script>
