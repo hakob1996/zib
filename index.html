@@ -215,6 +215,7 @@ return{render,WIDE,LOW}})();
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),blend=(a,b,k)=>{a=hex(a);b=hex(b);return"#"+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,"0")).join("")};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,wait=ms=>new Promise(r=>setTimeout(r,ms)),RM=matchMedia("(prefers-reduced-motion:reduce)");
 const DEF={fur:"#ff6a4d",ears:"soft",outfit:"apron",cloth:"#10163a",hat:"none",name:"Zib"};
+const TURNS=[];
 function Creature(cv,look,o={}){
  const cx=cv.getContext("2d"),G={x:0,y:0,dir:1,s:1,ph:0,v:0,sq:1,sv:0,lean:0,act:"",talk:0,open:0,hl:[-38,-20],hr:[42,-20],vl:[0,0],vr:[0,0],bn:-1,bf:1,blink:0,eye:[0,0],air:null,mv:null,carry:null,ck:0,pt:null,mood:"",...o};
  let seen=true,prev=0,W=0,H=0;const mouse={x:0,y:0,on:false};
@@ -282,7 +283,14 @@ function Creature(cv,look,o={}){
   cx.fillStyle=EDGE;cx.beginPath();cx.ellipse(9,-81,5,3.6,0,0,7);cx.fill();G.open=mix(G.open,G.talk?.25+Math.abs(Math.sin(T*11)*Math.sin(T*6.3)):G.act==="cheer"?1:0,Math.min(1,dt*22));
   cx.fillStyle=cx.strokeStyle="#4a0d18";cx.lineWidth=3;cx.beginPath();if(G.open<.08){cx.moveTo(0,-73);cx.quadraticCurveTo(9,-67,18,-73);cx.stroke()}else{cx.moveTo(-1,-74);cx.quadraticCurveTo(9,-76,19,-74);cx.quadraticCurveTo(18,-73+G.open*17,9,-73+G.open*17);cx.quadraticCurveTo(0,-73+G.open*17,-1,-74);cx.fill();cx.fillStyle="#fff";cx.fillRect(4,-75,4.5,4);cx.fillRect(10,-75,4.5,4)}
   cx.restore();arm(true,G.hr,PR);if(G.after){cx.setTransform(D,0,0,D,0,0);G.after(cx,T)}}
- let tick=0;function frame(ms){if(o.every&&tick++%o.every){requestAnimationFrame(frame);return}const dt=Math.min(.04*(o.every||1),(ms-prev)/1000||.016);prev=ms;if(seen&&cv.clientWidth){if(G.place)G.place();step(dt);paint(RM.matches?2:ms/1000,dt)}requestAnimationFrame(frame)}
+ /* small pictures take turns: one moves for a few seconds while the others hold still, so a
+    page with many of them costs about the same as a page with one. each keeps its own clock,
+    so it carries on from where it stopped instead of jumping. */
+ let tick=0,warm=0,clock=0;const N=o.every||1;if(o.turn)TURNS.push(G);
+ function frame(ms){requestAnimationFrame(frame);if(tick++%N)return;
+  const dt=Math.min(.04*N,(ms-prev)/1000||.016);prev=ms;if(!seen||!cv.clientWidth)return;
+  if(o.turn&&warm>30&&TURNS[Math.floor(ms/2600)%TURNS.length]!==G&&!(clock>G.blink))return;warm++;clock+=dt;
+  if(G.place)G.place();for(let i=0;i<N;i++)step(dt/N);paint(RM.matches?2:o.turn?clock:ms/1000,Math.min(.04,dt))}
  const watch=new IntersectionObserver(e=>{seen=e[0].isIntersecting});watch.observe(cv);
  addEventListener("pointermove",e=>{if(!seen)return;const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;mouse.on=e.pointerType==="mouse"},{passive:true});
  requestAnimationFrame(frame);
@@ -328,7 +336,7 @@ $("does").innerHTML=POSE.map((p,i)=>`<div><canvas id="po${i}" role="img" aria-la
 /* small things for him to hold, point at and write on */
 const box=(x,a,b,w,h,q,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,q);x.fill()};
 const lamp=(x,a,b,k)=>{x.save();x.translate(a,b);x.scale(k,k);x.fillStyle="#2b2430";x.fillRect(-2,-36,4,34);x.beginPath();x.ellipse(0,-1,15,5,0,3.14,6.29);x.fill();x.fillStyle="#ffcf4a";x.beginPath();x.moveTo(-11,-58);x.lineTo(11,-58);x.lineTo(20,-32);x.lineTo(-20,-32);x.fill();x.fillStyle="#e8ae24";x.beginPath();x.moveTo(-11,-58);x.lineTo(-5,-58);x.lineTo(-10,-32);x.lineTo(-20,-32);x.fill();x.restore()};
-POSE.forEach((p,i)=>{const c=$("po"+i),k=p[0],wide={wave:176,lift:176,point:240,write:226}[k],g=Creature(c,{...DEF},{act:k==="lift"?"":k,every:3});
+POSE.forEach((p,i)=>{const c=$("po"+i),k=p[0],wide={wave:176,lift:176,point:240,write:226}[k],g=Creature(c,{...DEF},{act:k==="lift"?"":k,every:3,turn:1});
  g.place=()=>{const w=c.clientWidth,h=c.clientHeight;g.s=Math.min((h-22)/(k==="lift"?186:158),(w-12)/wide);g.y=h-12;g.x=k==="point"||k==="write"?(w-wide*g.s)/2+80*g.s:w/2;
   if(k==="lift"){g.carry={x:g.x,b:0,w:44*g.s,el:{style:{}},d:1};g.ck=1}
   if(k==="point")g.pt={x:g.x+116*g.s,y:g.y-37*g.s}};
