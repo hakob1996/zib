@@ -18,8 +18,9 @@ const PAGE="Today for this visitor: Friday, December 25, 2026, 3:10 PM\n\nWebsit
   const sc=m.serverContent;
   if(sc){for(const p of sc.modelTurn?.parts||[])if(p.inlineData)audio+=p.inlineData.data.length*3/4|0;
    if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;
-   if(sc.turnComplete){log("Zib: "+(said.trim()||"(said nothing)")+"   ["+(audio/48000).toFixed(1)+" s of speech]");setTimeout(next,600)}return}
-  if(m.toolCall){log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:"Done."}}))}}))}};
+   if(sc.modelTurn||sc.outputTranscription){clearTimeout(ws.tm);ws.tm=0}
+   if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{log("Zib: "+(said.trim()||"(no words)")+"   ["+(audio/48000).toFixed(1)+" s of speech]");next()},1500)}return}
+  if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:"Done."}}))}}))}};
  setTimeout(()=>{if(ws.readyState<2){log("time up");ws.close()}},90000);
 })();
 </script>
