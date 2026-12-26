@@ -79,7 +79,7 @@ async function typed(k){const S=B[k];log("\n==== "+k.toUpperCase()+" (typed) ===
  const contents=[{role:"user",parts:[{text:"[page]\n"+page+"\n[start] Greeting: "+hello}]},{role:"model",parts:[{text:hello}]}];let slow=0;
  for(const line of S.lines){log("> "+line);contents.push({role:"user",parts:[{text:line}]});
   for(let i=0;i<4;i++){let j;const t1=performance.now();try{const r=await fetch(url,{method:"POST",body:JSON.stringify({contents})});j=await r.json();if(!r.ok)return log("ERROR "+r.status+" "+JSON.stringify(j))}catch(e){return log("ERROR "+e)}
-   const sec=(performance.now()-t1)/1000;slow=Math.max(slow,sec);contents.push(j.content);if(j.model&&j.model!==window.__m){window.__m=j.model;log("  (answered by "+j.model+")")}if(j.text)log("Zib: "+j.text);if(!j.calls||!j.calls.length)break;
+   const sec=(performance.now()-t1)/1000;slow=Math.max(slow,sec);contents.push(j.content);if(j.model&&j.model!==window.__m){window.__m=j.model;log("  (answered by "+j.model+")")}if(j.text)log("Zib: "+j.text);if(j.raw&&j.raw.trim()!==(j.text||"").trim())log("     (his words before cleaning: "+j.raw.trim()+(j.forced?"; made to do: "+j.forced:"")+")");if(!j.calls||!j.calls.length)break;
    log("  [does: "+j.calls.map(c=>c.name+" "+JSON.stringify(c.args)).join(" ; ")+"]");
    contents.push({role:"user",parts:j.calls.map(f=>({functionResponse:{name:f.name,...(f.id?{id:f.id}:{}),response:{result:res(f)}}}))})}
   await new Promise(r=>setTimeout(r,+(P.get("gap")||3500)))}
