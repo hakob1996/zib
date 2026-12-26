@@ -1,0 +1,12 @@
+# Test pages
+
+These pages are for testing Zib. They are not part of the website and search engines are told to skip them.
+They live here, and not with the source code, because Zib's server only answers pages opened from heyzib.com.
+
+| Page | What it checks |
+| --- | --- |
+| `businesses.html` | Runs a scripted talk with Zib on 17 made-up businesses (shop, restaurant, dentist, garage, hotel, law office and more) and prints every answer and action. Voice by default, `?mode=type` for typed talks, `?b=hotel,vet` to pick businesses. |
+| `mscorpio/` | A copy of the MScorpio page with Zib on it, served at https://zib-mscorpio-test.heyzib.workers.dev. `bench.html` runs a scripted talk for that site. |
+| `voice-timing.html` | Shows where Zib's words fall against his sound, to check that a sentence can be cut cleanly. |
+| `voice-connection.html` | Checks that the voice connection opens and answers. No sound is played. |
+| `voices.html` | Plays each voice so one can be chosen. |
