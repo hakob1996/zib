@@ -69,6 +69,13 @@ function run(k){return new Promise(async done=>{const S=B[k];log("\n==== "+k.toU
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
  let said="",i=-1,audio=0,fin=false;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
+ const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
+ const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);return p.length?"You are jumping to get it right now: "+p.map(x=>x.name+", "+x.price).join("; ")+". Keep talking to the customer.":"No such product on this page."}
+  if(f.name==="point_at")return nm(a.product_id).length?"You are pointing at it now.":"No such product on this page.";
+  if(f.name==="put_back")return"Going back to its place.";
+  if(f.name==="add_to_cart"){const p=nm(a.product_ids);if(!p.length)return"No such product on this page.";const y=p.filter(x=>x.canAdd),n=p.filter(x=>!x.canAdd);return[y.length?"You are putting "+y.map(x=>x.name).join(" and ")+" in the cart now.":"",n.length?n.map(x=>x.name).join(" and ")+" cannot be added from here. You are pointing at it: the customer has to open it first.":""].filter(Boolean).join(" ")}
+  if(f.name==="fill_form"){if(!need.length)return"There is no form on this page.";const ok=[],bad=[];for(const e of a.entries||[]){const k=need.find(x=>x.toLowerCase()===String(e.field||"").toLowerCase());if(k&&e.value){have.add(k);ok.push(k)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x)&&!/notes/i.test(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press the button themselves. It is not sent yet."].filter(Boolean).join(" ")}
+  if(f.name==="go_to")return"You are there now.";return"Nothing like that was found on this website."};
  const end=()=>{if(fin)return;fin=true;try{ws.close()}catch{}done()};
  const next=()=>{i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;send(S.lines[i])};
  ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
@@ -80,7 +87,7 @@ function run(k){return new Promise(async done=>{const S=B[k];log("\n==== "+k.toU
    if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;
    if(sc.modelTurn||sc.outputTranscription){clearTimeout(ws.tm);ws.tm=0}
    if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{log("Zib: "+(said.trim()||"(no words)"));next()},1400)}return}
-  if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:"Done."}}))}}))}};
+  if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:res(f)}}))}}))}};
  setTimeout(()=>{if(!fin){log("time up");end()}},260000)})}
 (async()=>{o.textContent="many kinds of business | "+DAY;for(const k of LIST)await run(k);log("\nALL DONE")})();
 </script>
