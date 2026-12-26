@@ -16,7 +16,7 @@ async function typed(){o.textContent="typed test, MScorpio";const url="https://z
  const contents=[{role:"user",parts:[{text:"[page]\n"+PAGE+"\n[start] Greeting: "+hello}]},{role:"model",parts:[{text:hello}]}];
  for(const line of LINES){log("\n> "+line);contents.push({role:"user",parts:[{text:line}]});
   for(let i=0;i<4;i++){let j;const t1=performance.now();try{const r=await fetch(url,{method:"POST",body:JSON.stringify({contents})});j=await r.json();if(!r.ok)return log("ERROR "+r.status+" "+JSON.stringify(j))}catch(e){return log("ERROR "+e)}
-   contents.push(j.content);if(j.text)log("Zib: "+j.text+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]");if(!j.calls||!j.calls.length)break;
+   contents.push(j.content);if(j.model&&j.model!==window.__m){window.__m=j.model;log("  (answered by "+j.model+")")}if(j.text)log("Zib: "+j.text+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]");if(!j.calls||!j.calls.length)break;
    log("  [does: "+j.calls.map(c=>c.name+" "+JSON.stringify(c.args)).join(" ; ")+"]");
    contents.push({role:"user",parts:j.calls.map(f=>({functionResponse:{name:f.name,...(f.id?{id:f.id}:{}),response:{result:res(f)}}}))})}
   await new Promise(r=>setTimeout(r,2200))}
