@@ -81,7 +81,7 @@ async function typed(k){const S=B[k];log("\n==== "+k.toUpperCase()+" (typed) ===
    const sec=(performance.now()-t1)/1000;slow=Math.max(slow,sec);contents.push(j.content);if(j.text)log("Zib: "+j.text);if(!j.calls||!j.calls.length)break;
    log("  [does: "+j.calls.map(c=>c.name+" "+JSON.stringify(c.args)).join(" ; ")+"]");
    contents.push({role:"user",parts:j.calls.map(f=>({functionResponse:{name:f.name,...(f.id?{id:f.id}:{}),response:{result:res(f)}}}))})}
-  await new Promise(r=>setTimeout(r,1200))}
+  await new Promise(r=>setTimeout(r,+(P.get("gap")||3500)))}
  log("  (slowest answer "+slow.toFixed(1)+" s)")}
 function run(k){if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];log("\n==== "+k.toUpperCase()+" ====");
  let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site="+S.site+"&name=Zib&mood=friendly&talk=short",{cache:"no-store"});j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}}catch(e){log("pass failed "+e);return done()}
