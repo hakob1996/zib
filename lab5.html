@@ -64,7 +64,26 @@ const B={
 const LIST=(P.get("b")||Object.keys(B).join(",")).split(",").filter(k=>B[k]);
 /* ?x=line|line replaces the lines of the first business in the list, to try other wordings */
 if(P.get("x")&&LIST[0])B[LIST[0]].lines=P.get("x").split("|").slice(0,30);
-function run(k){return new Promise(async done=>{const S=B[k];log("\n==== "+k.toUpperCase()+" ====");
+async function typed(k){const S=B[k];log("\n==== "+k.toUpperCase()+" (typed) ====");
+ const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
+ const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);return p.length?"You are jumping to get it right now: "+p.map(x=>x.name+", "+x.price).join("; ")+". Keep talking to the customer.":"No such product on this page."}
+  if(f.name==="point_at")return nm(a.product_id).length?"You are pointing at it now.":"No such product on this page.";
+  if(f.name==="put_back")return"Going back to its place.";
+  if(f.name==="add_to_cart"){const p=nm(a.product_ids);if(!p.length)return"No such product on this page.";const y=p.filter(x=>x.canAdd),n=p.filter(x=>!x.canAdd);return[y.length?"You are putting "+y.map(x=>x.name).join(" and ")+" in the cart now.":"",n.length?n.map(x=>x.name).join(" and ")+" cannot be added from here. You are pointing at it: the customer has to open it first.":""].filter(Boolean).join(" ")}
+  if(f.name==="fill_form"){if(!need.length)return"There is no form on this page.";const ok=[],bad=[];for(const e of a.entries||[]){const q=need.find(x=>x.toLowerCase()===String(e.field||"").toLowerCase());if(q&&e.value){have.add(q);ok.push(q)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x)&&!/notes/i.test(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press the button themselves. It is not sent yet."].filter(Boolean).join(" ")}
+  if(f.name==="go_to")return"You are there now.";return"Nothing like that was found on this website."};
+ const url="https://zib.heyzib.workers.dev/api/say?site="+S.site+"&name=Zib&mood=friendly&talk=short"+(P.get("tm")?"&tm="+encodeURIComponent(P.get("tm")):"")+(P.get("think")?"&think="+encodeURIComponent(P.get("think")):"");
+ let hello="";try{const g=await (await fetch(url,{cache:"no-store"})).json();hello=g.hello||"";log("Zib: "+(hello||JSON.stringify(g)))}catch(e){return log("greeting error "+e)}
+ const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
+ const contents=[{role:"user",parts:[{text:"[page]\n"+page+"\n[start] Greeting: "+hello}]},{role:"model",parts:[{text:hello}]}];let slow=0;
+ for(const line of S.lines){log("> "+line);contents.push({role:"user",parts:[{text:line}]});
+  for(let i=0;i<4;i++){let j;const t1=performance.now();try{const r=await fetch(url,{method:"POST",body:JSON.stringify({contents})});j=await r.json();if(!r.ok)return log("ERROR "+r.status+" "+JSON.stringify(j))}catch(e){return log("ERROR "+e)}
+   const sec=(performance.now()-t1)/1000;slow=Math.max(slow,sec);contents.push(j.content);if(j.text)log("Zib: "+j.text);if(!j.calls||!j.calls.length)break;
+   log("  [does: "+j.calls.map(c=>c.name+" "+JSON.stringify(c.args)).join(" ; ")+"]");
+   contents.push({role:"user",parts:j.calls.map(f=>({functionResponse:{name:f.name,...(f.id?{id:f.id}:{}),response:{result:res(f)}}}))})}
+  await new Promise(r=>setTimeout(r,1200))}
+ log("  (slowest answer "+slow.toFixed(1)+" s)")}
+function run(k){if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];log("\n==== "+k.toUpperCase()+" ====");
  let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site="+S.site+"&name=Zib&mood=friendly&talk=short",{cache:"no-store"});j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
