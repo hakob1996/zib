@@ -84,7 +84,12 @@ async function typed(k){const S=B[k];log("\n==== "+k.toUpperCase()+" (typed) ===
    contents.push({role:"user",parts:j.calls.map(f=>({functionResponse:{name:f.name,...(f.id?{id:f.id}:{}),response:{result:res(f)}}}))})}
   await new Promise(r=>setTimeout(r,+(P.get("gap")||3500)))}
  log("  (slowest answer "+slow.toFixed(1)+" s)")}
-function run(k){if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];log("\n==== "+k.toUpperCase()+" ====");
+/* his own first line: ?mode=greet asks the server for it once per business and shows what he would open with */
+async function greet(k){const S=B[k],page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
+ const t1=performance.now();try{const r=await fetch("https://zib.heyzib.workers.dev/api/say?greet=1&site="+S.site+"&name=Zib&mood=friendly&talk=short",{method:"POST",body:JSON.stringify({page:page.slice(0,9000)})}),j=await r.json();
+  log(k.toUpperCase().padEnd(11)+(j.own?"":"(plain greeting"+(j.why?": "+j.why:"")+") ")+j.hello+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]"+(j.raw&&P.get("x")?"\n            raw: "+JSON.stringify(j.raw):""))}catch(e){log(k.toUpperCase()+" ERROR "+e)}
+ await new Promise(r=>setTimeout(r,+(P.get("gap")||1500)))}
+function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];log("\n==== "+k.toUpperCase()+" ====");
  let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site="+S.site+"&name=Zib&mood=friendly&talk=short",{cache:"no-store"});j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
