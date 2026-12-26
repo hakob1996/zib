@@ -11,12 +11,12 @@ const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=car(a.prod
  if(f.name==="fill_form"){const ok=[],bad=[];for(const e of a.entries||[]){const n=String(e.field||"").toLowerCase(),k=[...need,...opt].find(x=>x.toLowerCase()===n||n.startsWith(x.toLowerCase()));if(k&&e.value){have.add(k);ok.push(k)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press \"Request Reservation\" themselves. It is not sent yet."].filter(Boolean).join(" ")}
  if(f.name==="go_to")return"You are there now.";return"Done."};
 /* typed talks go through the text engine: add ?mode=type */
-async function typed(){o.textContent="typed test, MScorpio";const url="https://zib.heyzib.workers.dev/api/say?site=mscorpio&name=Zib&mood=friendly&talk=short";
+async function typed(){o.textContent="typed test, MScorpio";const url="https://zib.heyzib.workers.dev/api/say?site=mscorpio&name=Zib&mood=friendly&talk=short"+(P.get("tm")?"&tm="+encodeURIComponent(P.get("tm")):"")+(P.get("think")?"&think="+encodeURIComponent(P.get("think")):"");
  let hello="";try{const g=await (await fetch(url,{cache:"no-store"})).json();hello=g.hello||"";log("Zib: "+(hello||JSON.stringify(g)))}catch(e){return log("greeting error "+e)}
  const contents=[{role:"user",parts:[{text:"[page]\n"+PAGE+"\n[start] Greeting: "+hello}]},{role:"model",parts:[{text:hello}]}];
  for(const line of LINES){log("\n> "+line);contents.push({role:"user",parts:[{text:line}]});
-  for(let i=0;i<4;i++){let j;try{const r=await fetch(url,{method:"POST",body:JSON.stringify({contents})});j=await r.json();if(!r.ok)return log("ERROR "+r.status+" "+JSON.stringify(j))}catch(e){return log("ERROR "+e)}
-   contents.push(j.content);if(j.text)log("Zib: "+j.text);if(!j.calls||!j.calls.length)break;
+  for(let i=0;i<4;i++){let j;const t1=performance.now();try{const r=await fetch(url,{method:"POST",body:JSON.stringify({contents})});j=await r.json();if(!r.ok)return log("ERROR "+r.status+" "+JSON.stringify(j))}catch(e){return log("ERROR "+e)}
+   contents.push(j.content);if(j.text)log("Zib: "+j.text+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]");if(!j.calls||!j.calls.length)break;
    log("  [does: "+j.calls.map(c=>c.name+" "+JSON.stringify(c.args)).join(" ; ")+"]");
    contents.push({role:"user",parts:j.calls.map(f=>({functionResponse:{name:f.name,...(f.id?{id:f.id}:{}),response:{result:res(f)}}}))})}
   await new Promise(r=>setTimeout(r,2200))}
