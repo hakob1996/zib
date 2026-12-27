@@ -32,7 +32,7 @@ const sayIt=(site,line)=>new Promise(async res=>{let w,over=false,why="";const p
 /* &note=1: a quiet reminder goes in before each thing the visitor says, to see whether it keeps his words plainer.
    &note=mid (with ears): it goes in half a second after the visitor has started speaking, the worst moment it could arrive in a real talk.
    Once the visitor names an allergy, the reminder also carries it and the products here that list it (&note=plain leaves that out). */
-let NOTE=P.get("note")?"[page] Before your next answer: describe with facts only. No opinion words such as great, perfect, nice, cozy, comfortable, ideal or a good choice, and no word of approval to start.":"";
+let NOTE=P.get("nt")?"[page] "+P.get("nt").slice(0,380):P.get("note")?"[page] Before your next answer: describe with facts only. No opinion words such as great, perfect, nice, cozy, comfortable, ideal or a good choice, and no word of approval to start.":"";
 const log=x=>{if(!BRIEF||/^\n?(PRAISE|ALL DONE|====)/.test(x))o.textContent+="\n"+x;if(/^Zib: /.test(x)&&!/^Zib: Hi, I'm Zib/.test(x)){ANSWERS++;for(const m of x.slice(5).replace(/\bbest (fit|way|time|to)\b|\bfits? (you |them )?best\b/gi," ").match(PRAISE)||[]){const w=m.toLowerCase();if(!CUR.toLowerCase().includes(w)&&!/^(have|had) a (great|nice|lovely|wonderful)/.test(w)){FOUND.push(w);if(BRIEF)o.textContent+="\n  ["+w+"] "+x.slice(0,220)}}}};
 const DAY=new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+", "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const B={
@@ -159,7 +159,7 @@ async function greet(k){const S=TRAPS[k]&&P.get("set")==="traps"?TRAPS[k]:B[k],p
  await new Promise(r=>setTimeout(r,+(P.get("gap")||1500)))}
 function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" ====");
  let voice=null;if(EARS){voice=[];for(const line of S.lines){let v=await sayIt(SITE(S),line);if(v.length<8000){await new Promise(r=>setTimeout(r,2500));v=await sayIt(SITE(S),line)}if(v.length<8000){log("could not make the spoken line: "+line+" ("+v.length+" bytes, "+v.why+")");voice=null;break}voice.push(v)}}
- let j;try{const r=await PASS(SITE(S),P.get("vt")?"&vt="+encodeURIComponent(P.get("vt")):"");j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}if(NOTE&&j.note)NOTE=j.note/* the server's own reminder, when it sends one */}catch(e){log("pass failed "+e);return done()}
+ let j;try{const r=await PASS(SITE(S),P.get("vt")?"&vt="+encodeURIComponent(P.get("vt")):"");j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}if(NOTE&&j.note&&!P.get("nt"))NOTE=j.note/* the server's own reminder, when it sends one */}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
  /* the open microphone line: a tenth of a second at a time, the line being said or else silence */
