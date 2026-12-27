@@ -9,6 +9,8 @@ const P=new URLSearchParams(location.search),o=document.getElementById("o");
 const PRAISE=/\b(great|perfect|lovely|amazing|awesome|wonderful|fantastic|excellent|beautiful|stunning|gorgeous|incredible|superb|fabulous|terrific|top-notch|high-quality|top-quality|world-class|unbeatable|exquisite|best|nice|nicely|delicious|tasty|yummy|gentle|cozy|cosy|comfy|comfortable|luxurious|stylish|elegant|affordable|valuable|ideal|popular|favorite|favourite|(?:really|very|quite|super|truly|absolutely|incredibly)\s+\w+)\b/gi;
 let CUR="",ANSWERS=0,FOUND=[];
 const BRIEF=P.get("brief")==="1";
+/* &ears=1: the visitor's lines are spoken to him (said/<business>.pcm, a plain computer voice) through an open microphone line, the way a real visitor talks, instead of being sent as text */
+const EARS=P.get("ears")==="1";
 /* &note=1: a quiet reminder goes in before each thing the visitor says, to see whether it keeps his words plainer */
 const NOTE=P.get("note")==="1"?"[page] Before your next answer: describe with facts only. No opinion words such as great, perfect, nice, cozy, comfortable, ideal or a good choice, and no word of approval to start.":"";
 const log=x=>{if(!BRIEF||/^\n?(PRAISE|ALL DONE|====)/.test(x))o.textContent+="\n"+x;if(/^Zib: /.test(x)&&!/^Zib: Hi, I'm Zib/.test(x)){ANSWERS++;for(const m of x.slice(5).replace(/\bbest (fit|way|time|to)\b|\bfits? (you |them )?best\b/gi," ").match(PRAISE)||[]){const w=m.toLowerCase();if(!CUR.toLowerCase().includes(w)&&!/^(have|had) a (great|nice|lovely|wonderful)/.test(w)){FOUND.push(w);if(BRIEF)o.textContent+="\n  ["+w+"] "+x.slice(0,220)}}}};
@@ -126,7 +128,10 @@ async function greet(k){const S=TRAPS[k]&&P.get("set")==="traps"?TRAPS[k]:B[k],p
 function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" ====");
  let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site="+S.site+"&name=Zib&mood=friendly&talk=short"+(P.get("vt")?"&vt="+encodeURIComponent(P.get("vt")):""),{cache:"no-store"});j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
+ let voice=null;if(EARS)try{const a=await(await fetch("said/"+k+".json",{cache:"no-store"})).json(),b=new Uint8Array(await(await fetch("said/"+k+".pcm",{cache:"no-store"})).arrayBuffer());voice=a.map(x=>b.subarray(x.from*2,x.to*2))}catch(e){log("no spoken lines for "+k+", sending text")}
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
+ /* the open microphone line: a tenth of a second at a time, the line being said or else silence */
+ let saying=null,at=0,heard="",mic=0;const b64=u=>{let t="";for(let n=0;n<u.length;n++)t+=String.fromCharCode(u[n]);return btoa(t)},tick=()=>{if(ws.readyState!==1)return;const c=new Uint8Array(3200);if(saying){c.set(saying.subarray(at,at+3200));at+=3200;if(at>=saying.length)saying=null}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(c),mimeType:"audio/pcm;rate=16000"}}}))};
  let said="",i=-1,audio=0,fin=false;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
  const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),inCart=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
  const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);return p.length?"You are jumping to get it right now: "+p.map(x=>x.name+", "+x.price).join("; ")+". Keep talking to the customer.":"No such product on this page."}
@@ -135,17 +140,17 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
   if(f.name==="add_to_cart"){const p=nm(a.product_ids);if(!p.length)return"No such product on this page.";const y=p.filter(x=>x.canAdd),n=p.filter(x=>!x.canAdd);y.forEach(x=>inCart.add(x.id));return[y.length?"You are putting "+y.map(x=>x.name).join(" and ")+" in the cart now, one of each. You can only add one of a product: if the visitor asked for more than one, tell them that one went in and that they set the number in the cart themselves.":"",n.length?n.map(x=>x.name).join(" and ")+" cannot be added from here. You are pointing at it: the customer has to open it first.":""].filter(Boolean).join(" ")}
   if(f.name==="fill_form"){if(!need.length)return"There is no form on this page.";const ok=[],bad=[];for(const e of a.entries||[]){const k=need.find(x=>x.toLowerCase()===String(e.field||"").toLowerCase());if(k&&e.value){have.add(k);ok.push(k)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x)&&!/notes/i.test(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press the button themselves. It is not sent yet."].filter(Boolean).join(" ")}
   if(f.name==="go_to")return"You are there now.";return"Nothing like that was found on this website."};
- const end=()=>{if(fin)return;fin=true;try{ws.close()}catch{}done()};
- const next=()=>{i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;if(NOTE)ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE}]}],turnComplete:false}}));send(S.lines[i])};
+ const end=()=>{if(fin)return;fin=true;clearInterval(mic);try{ws.close()}catch{}done()};
+ const next=()=>{i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;if(NOTE)ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE}]}],turnComplete:false}}));if(voice){heard="";at=0;saying=voice[i]}else send(S.lines[i])};
  ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
  ws.onclose=e=>{if(!fin){log("closed "+e.code+" "+(e.reason||""));end()}};
  ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
-  if(m.setupComplete){send("[page]\n"+page+"\n[start] Greeting: "+j.hello);return}
+  if(m.setupComplete){send("[page]\n"+page+"\n[start] Greeting: "+j.hello);if(voice)mic=setInterval(tick,100);return}
   const sc=m.serverContent;
   if(sc){for(const p of sc.modelTurn?.parts||[])if(p.inlineData)audio+=p.inlineData.data.length*3/4|0;
-   if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;
+   if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;if(sc.inputTranscription?.text)heard+=sc.inputTranscription.text;
    if(sc.modelTurn||sc.outputTranscription){clearTimeout(ws.tm);ws.tm=0}
-   if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{log("Zib: "+(said.trim()||"(no words)"));next()},1400)}return}
+   if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{if(voice&&i>=0)log("  (he heard: "+heard.trim()+")");log("Zib: "+(said.trim()||"(no words)"));next()},1400)}return}
   if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:res(f)}}))}}))}};
  setTimeout(()=>{if(!fin){log("time up");end()}},260000)})}
 (async()=>{o.textContent="many kinds of business | "+DAY;for(let n=0;n<Math.min(5,+(P.get("runs")||1));n++)for(const k of LIST)await run(k);if(P.get("mode")!=="greet")log("\nPRAISE OF HIS OWN: "+FOUND.length+" in "+ANSWERS+" answers"+(FOUND.length?" ("+FOUND.join(", ")+")":""));document.title="DONE praise "+FOUND.length+"/"+ANSWERS;log("\nALL DONE")})();
