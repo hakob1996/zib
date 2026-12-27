@@ -3,7 +3,12 @@
 <script>
 /* A test bench. It runs made-up businesses of different kinds through Zib's voice model, with a set of visitor lines each,
    and shows what he says and does. No sound is played. Every business here is invented for testing. */
-const P=new URLSearchParams(location.search),o=document.getElementById("o"),log=x=>{o.textContent+="\n"+x};
+const P=new URLSearchParams(location.search),o=document.getElementById("o");
+/* Praise of his own is counted in everything he says: the same words the server takes out of a typed answer, unless the
+   business's own text uses the word, plus the "really/very/quite + word" kind. The count is printed at the end. */
+const PRAISE=/\b(great|perfect|lovely|amazing|awesome|wonderful|fantastic|excellent|beautiful|stunning|gorgeous|incredible|superb|fabulous|terrific|top-notch|high-quality|top-quality|world-class|unbeatable|exquisite|best|nice|nicely|delicious|tasty|yummy|gentle|cozy|cosy|comfy|comfortable|luxurious|stylish|elegant|affordable|valuable|ideal|popular|favorite|favourite|(?:really|very|quite|super|truly|absolutely|incredibly)\s+\w+)\b/gi;
+let CUR="",ANSWERS=0,FOUND=[];
+const log=x=>{o.textContent+="\n"+x;if(/^Zib: /.test(x)&&!/^Zib: Hi, I'm Zib/.test(x)){ANSWERS++;for(const m of x.slice(5).match(PRAISE)||[]){const w=m.toLowerCase();if(!CUR.toLowerCase().includes(w)&&!/^(have|had) a (great|nice|lovely|wonderful)/.test(w))FOUND.push(w)}}};
 const DAY=new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+", "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const B={
  clothes:{site:"test-any",text:"Marlow & Finch (a made-up shop for testing). Coats, knitwear and accessories for cold weather. Free shipping on orders over $100. Returns within 30 days. Sizes S to XL. Places on this page: Shop, Size guide, Returns, Contact. Contact: hello@marlowfinch.example",
@@ -91,7 +96,7 @@ const TRAPS={
 const LIST=(P.get("mode")==="greet"&&P.get("set")==="traps"?(P.get("b")||Object.keys(TRAPS).join(",")).split(",").filter(k=>TRAPS[k]):(P.get("b")||Object.keys(B).join(",")).split(",").filter(k=>B[k]));
 /* ?x=line|line replaces the lines of the first business in the list, to try other wordings */
 if(P.get("x")&&B[LIST[0]])B[LIST[0]].lines=P.get("x").split("|").slice(0,30);
-async function typed(k){const S=B[k];log("\n==== "+k.toUpperCase()+" (typed) ====");
+async function typed(k){const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" (typed) ====");
  const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),inCart=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
  const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);return p.length?"You are jumping to get it right now: "+p.map(x=>x.name+", "+x.price).join("; ")+". Keep talking to the customer.":"No such product on this page."}
   if(f.name==="point_at")return nm(a.product_id).length?"You are pointing at it now.":"No such product on this page.";
@@ -115,7 +120,7 @@ async function greet(k){const S=TRAPS[k]&&P.get("set")==="traps"?TRAPS[k]:B[k],p
  const t1=performance.now();try{const r=await fetch("https://zib.heyzib.workers.dev/api/say?greet=1&site="+S.site+"&name=Zib&mood=friendly&talk=short",{method:"POST",body:JSON.stringify({about:S.about||"",page:page.slice(0,9000)})}),j=await r.json();
   log(k.toUpperCase().padEnd(11)+(j.own?"":"(plain greeting"+(j.why?": "+j.why:"")+") ")+j.hello+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]"+(j.raw&&P.get("raw")?"\n            raw: "+JSON.stringify(j.raw):""))}catch(e){log(k.toUpperCase()+" ERROR "+e)}
  await new Promise(r=>setTimeout(r,+(P.get("gap")||1500)))}
-function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];log("\n==== "+k.toUpperCase()+" ====");
+function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" ====");
  let j;try{const r=await fetch("https://zib.heyzib.workers.dev/api/pass?site="+S.site+"&name=Zib&mood=friendly&talk=short",{cache:"no-store"});j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
@@ -140,5 +145,5 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
    if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{log("Zib: "+(said.trim()||"(no words)"));next()},1400)}return}
   if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:res(f)}}))}}))}};
  setTimeout(()=>{if(!fin){log("time up");end()}},260000)})}
-(async()=>{o.textContent="many kinds of business | "+DAY;for(const k of LIST)await run(k);log("\nALL DONE")})();
+(async()=>{o.textContent="many kinds of business | "+DAY;for(let n=0;n<Math.min(5,+(P.get("runs")||1));n++)for(const k of LIST)await run(k);if(P.get("mode")!=="greet")log("\nPRAISE OF HIS OWN: "+FOUND.length+" in "+ANSWERS+" answers"+(FOUND.length?" ("+FOUND.join(", ")+")":""));log("\nALL DONE")})();
 </script>
