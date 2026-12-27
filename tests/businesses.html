@@ -12,6 +12,8 @@ const BRIEF=P.get("brief")==="1";
 /* &ears=1: the visitor's lines are spoken to him through an open microphone line, the way a real visitor talks, instead of being sent as text.
    The visitor's voice is made on the spot: a second talk is opened (site "test-reader") whose only job is to say the line out loud, in another voice. */
 const EARS=P.get("ears")==="1";
+/* &echo=0.2 (with ears): his own voice leaks back into the microphone line at that loudness while it plays, as it does from real speakers when the browser does not cancel it fully */
+const ECHO=Math.max(0,Math.min(1,+(P.get("echo")||0)));
 /* &site=test-auto: every business is run on that site row instead of its own, for example the row that works out the kind of business by itself */
 const SITE=S=>/^[a-z0-9-]{3,64}$/.test(P.get("site")||"")?P.get("site"):S.site;
 const PASS=(site,more)=>fetch("https://zib.heyzib.workers.dev/api/pass?site="+site+"&name=Zib&mood=friendly&talk=short"+(more||""),{cache:"no-store"});
@@ -151,7 +153,15 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
  /* the open microphone line: a tenth of a second at a time, the line being said or else silence */
- let saying=null,at=0,heard="",mic=0,quiet=0,began=0,sent=0;const b64=u=>{let t="";for(let n=0;n<u.length;n++)t+=String.fromCharCode(u[n]);return btoa(t)},tick=()=>{if(ws.readyState!==1)return;if(!began)began=performance.now();/* as much sound as the clock says is due, so a slow timer cannot stretch the words apart */const due=Math.floor((performance.now()-began)*16)*2,n=Math.min(64000,due-sent);if(n<320)return;sent+=n;const c=new Uint8Array(n);if(saying){c.set(saying.subarray(at,at+n));at+=n;if(at>=saying.length){saying=null;clearTimeout(quiet);quiet=setTimeout(()=>{if(!fin&&!said.trim()&&!audio){log("  (he heard: "+heard.trim()+")");log("Zib: (no answer in 15 seconds)");next()}},15000)}}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(c),mimeType:"audio/pcm;rate=16000"}}}))};
+ let saying=null,at=0,heard="",mic=0,quiet=0,began=0,sent=0;const spk=[];const b64=u=>{let t="";for(let n=0;n<u.length;n++)t+=String.fromCharCode(u[n]);return btoa(t)},tick=()=>{if(ws.readyState!==1)return;if(!began)began=performance.now();
+  /* as much sound as the clock says is due, so a slow timer cannot stretch the words apart */
+  const due=Math.floor((performance.now()-began)*16)*2,n=Math.min(64000,due-sent);if(n<320)return;sent+=n;
+  const c=new Uint8Array(n),v=new DataView(c.buffer),add=(q,x)=>v.setInt16(q*2,Math.max(-32768,Math.min(32767,v.getInt16(q*2,true)+x)),true);
+  /* what leaks back from the speakers, then what the visitor says, on the same line */
+  if(ECHO&&spk.length){const k=Math.min(n>>1,spk.length);for(let q=0;q<k;q++)add(q,spk[q]*ECHO);spk.splice(0,k)}
+  if(saying){const mine=new Int16Array(saying.buffer.slice(saying.byteOffset+at,saying.byteOffset+Math.min(saying.length,at+n)));for(let q=0;q<mine.length;q++)add(q,mine[q]);at+=n;
+   if(at>=saying.length){saying=null;clearTimeout(quiet);quiet=setTimeout(()=>{if(!fin&&!said.trim()&&!audio){log("  (he heard: "+heard.trim()+")");log("Zib: (no answer in 15 seconds)");next()}},15000)}}
+  ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(c),mimeType:"audio/pcm;rate=16000"}}}))};
  let said="",i=-1,audio=0,fin=false;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
  const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),inCart=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
  const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);return p.length?"You are jumping to get it right now: "+p.map(x=>x.name+", "+x.price).join("; ")+". Keep talking to the customer.":"No such product on this page."}
@@ -175,7 +185,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
  ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
   if(m.setupComplete){send("[page]\n"+page+"\n[start] Greeting: "+j.hello);if(voice)mic=setInterval(tick,50);return}
   const sc=m.serverContent;
-  if(sc){for(const p of sc.modelTurn?.parts||[])if(p.inlineData)audio+=p.inlineData.data.length*3/4|0;
+  if(sc){if(sc.interrupted)log("  [he was cut off: the line took something for the visitor speaking]");for(const p of sc.modelTurn?.parts||[])if(p.inlineData){audio+=p.inlineData.data.length*3/4|0;if(ECHO&&voice){const u=Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0)),a=new Int16Array(u.buffer,0,u.length>>1);for(let q=0;q*1.5<a.length;q++)spk.push(a[Math.floor(q*1.5)])}}
    if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;if(sc.inputTranscription?.text)heard+=sc.inputTranscription.text;
    if(sc.modelTurn||sc.outputTranscription){clearTimeout(ws.tm);ws.tm=0}
    if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{if(i>=0)listenFor(voice?heard:S.lines[i]);if(voice&&i>=0)log("  (he heard: "+heard.trim()+")");/* text the voice model wrote but never spoke (code marks, formulas) is not part of what he said: the page drops it too */const words=said.split(/```|\n|\s{3,}/)[0].trim();log("Zib: "+(words||"(no words)"));next()},1400)}return}
