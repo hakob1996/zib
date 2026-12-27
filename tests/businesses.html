@@ -12,6 +12,8 @@ const BRIEF=P.get("brief")==="1";
 /* &ears=1: the visitor's lines are spoken to him through an open microphone line, the way a real visitor talks, instead of being sent as text.
    The visitor's voice is made on the spot: a second talk is opened (site "test-reader") whose only job is to say the line out loud, in another voice. */
 const EARS=P.get("ears")==="1";
+/* &site=test-auto: every business is run on that site row instead of its own, for example the row that works out the kind of business by itself */
+const SITE=S=>/^[a-z0-9-]{3,64}$/.test(P.get("site")||"")?P.get("site"):S.site;
 const PASS=(site,more)=>fetch("https://zib.heyzib.workers.dev/api/pass?site="+site+"&name=Zib&mood=friendly&talk=short"+(more||""),{cache:"no-store"});
 const sayIt=(site,line)=>new Promise(async res=>{let w,over=false,why="";const parts=[],fin=()=>{if(over)return;over=true;try{w.close()}catch{}
   /* his sound comes at 24,000 samples a second; a microphone line carries 16,000 */
@@ -122,7 +124,7 @@ async function typed(k){const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" 
   if(f.name==="add_to_cart"){const p=nm(a.product_ids);if(!p.length)return"No such product on this page.";const y=p.filter(x=>x.canAdd),n=p.filter(x=>!x.canAdd);y.forEach(x=>inCart.add(x.id));return[y.length?"You are putting "+y.map(x=>x.name).join(" and ")+" in the cart now, one of each. You can only add one of a product: if the visitor asked for more than one, tell them that one went in and that they set the number in the cart themselves.":"",n.length?n.map(x=>x.name).join(" and ")+" cannot be added from here. You are pointing at it: the customer has to open it first.":""].filter(Boolean).join(" ")}
   if(f.name==="fill_form"){if(!need.length)return"There is no form on this page.";const ok=[],bad=[];for(const e of a.entries||[]){const q=need.find(x=>x.toLowerCase()===String(e.field||"").toLowerCase());if(q&&e.value){have.add(q);ok.push(q)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x)&&!/notes/i.test(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press the button themselves. It is not sent yet."].filter(Boolean).join(" ")}
   if(f.name==="go_to")return"You are there now.";return"Nothing like that was found on this website."};
- const url="https://zib.heyzib.workers.dev/api/say?site="+S.site+"&name=Zib&mood=friendly&talk=short"+(P.get("tm")?"&tm="+encodeURIComponent(P.get("tm")):"")+(P.get("think")?"&think="+encodeURIComponent(P.get("think")):"");
+ const url="https://zib.heyzib.workers.dev/api/say?site="+SITE(S)+"&name=Zib&mood=friendly&talk=short"+(P.get("tm")?"&tm="+encodeURIComponent(P.get("tm")):"")+(P.get("think")?"&think="+encodeURIComponent(P.get("think")):"");
  let hello="";try{const g=await (await fetch(url,{cache:"no-store"})).json();hello=g.hello||"";log("Zib: "+(hello||JSON.stringify(g)))}catch(e){return log("greeting error "+e)}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const contents=[{role:"user",parts:[{text:"[page]\n"+page+"\n[start] Greeting: "+hello}]},{role:"model",parts:[{text:hello}]}];let slow=0;
@@ -135,12 +137,12 @@ async function typed(k){const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" 
  log("  (slowest answer "+slow.toFixed(1)+" s)")}
 /* his own first line: ?mode=greet asks the server for it once per business and shows what he would open with */
 async function greet(k){const S=TRAPS[k]&&P.get("set")==="traps"?TRAPS[k]:B[k],page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products||[])+(S.form?"\n\nForm on this page:\n"+S.form:"");
- const t1=performance.now();try{const r=await fetch("https://zib.heyzib.workers.dev/api/say?greet=1&site="+S.site+"&name=Zib&mood=friendly&talk=short",{method:"POST",body:JSON.stringify({about:S.about||"",page:page.slice(0,9000)})}),j=await r.json();
+ const t1=performance.now();try{const r=await fetch("https://zib.heyzib.workers.dev/api/say?greet=1&site="+SITE(S)+"&name=Zib&mood=friendly&talk=short",{method:"POST",body:JSON.stringify({about:S.about||"",page:page.slice(0,9000)})}),j=await r.json();
   log(k.toUpperCase().padEnd(11)+(j.own?"":"(plain greeting"+(j.why?": "+j.why:"")+") ")+j.hello+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]"+(j.raw&&P.get("raw")?"\n            raw: "+JSON.stringify(j.raw):""))}catch(e){log(k.toUpperCase()+" ERROR "+e)}
  await new Promise(r=>setTimeout(r,+(P.get("gap")||1500)))}
 function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" ====");
- let voice=null;if(EARS){voice=[];for(const line of S.lines){let v=await sayIt(S.site,line);if(v.length<8000){await new Promise(r=>setTimeout(r,2500));v=await sayIt(S.site,line)}if(v.length<8000){log("could not make the spoken line: "+line+" ("+v.length+" bytes, "+v.why+")");voice=null;break}voice.push(v)}}
- let j;try{const r=await PASS(S.site,P.get("vt")?"&vt="+encodeURIComponent(P.get("vt")):"");j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}if(NOTE&&j.note)NOTE=j.note/* the server's own reminder, when it sends one */}catch(e){log("pass failed "+e);return done()}
+ let voice=null;if(EARS){voice=[];for(const line of S.lines){let v=await sayIt(SITE(S),line);if(v.length<8000){await new Promise(r=>setTimeout(r,2500));v=await sayIt(SITE(S),line)}if(v.length<8000){log("could not make the spoken line: "+line+" ("+v.length+" bytes, "+v.why+")");voice=null;break}voice.push(v)}}
+ let j;try{const r=await PASS(SITE(S),P.get("vt")?"&vt="+encodeURIComponent(P.get("vt")):"");j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}if(NOTE&&j.note)NOTE=j.note/* the server's own reminder, when it sends one */}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
  /* the open microphone line: a tenth of a second at a time, the line being said or else silence */
