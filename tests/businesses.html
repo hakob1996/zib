@@ -141,7 +141,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
   if(f.name==="fill_form"){if(!need.length)return"There is no form on this page.";const ok=[],bad=[];for(const e of a.entries||[]){const k=need.find(x=>x.toLowerCase()===String(e.field||"").toLowerCase());if(k&&e.value){have.add(k);ok.push(k)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x)&&!/notes/i.test(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press the button themselves. It is not sent yet."].filter(Boolean).join(" ")}
   if(f.name==="go_to")return"You are there now.";return"Nothing like that was found on this website."};
  const end=()=>{if(fin)return;fin=true;clearInterval(mic);clearTimeout(quiet);try{ws.close()}catch{}done()};
- const next=()=>{i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;if(NOTE)ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE}]}],turnComplete:false}}));if(voice){heard="";at=0;saying=voice[i]}else send(S.lines[i])};
+ const next=()=>{clearTimeout(quiet);i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;if(NOTE)ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE}]}],turnComplete:false}}));if(voice){heard="";at=0;saying=voice[i]}else send(S.lines[i])};
  ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
  ws.onclose=e=>{if(!fin){log("closed "+e.code+" "+(e.reason||""));end()}};
  ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
