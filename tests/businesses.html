@@ -131,7 +131,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
  let voice=null;if(EARS)try{const a=await(await fetch("said/"+k+".json",{cache:"no-store"})).json(),b=new Uint8Array(await(await fetch("said/"+k+".pcm",{cache:"no-store"})).arrayBuffer());voice=a.map(x=>b.subarray(x.from*2,x.to*2))}catch(e){log("no spoken lines for "+k+", sending text")}
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
  /* the open microphone line: a tenth of a second at a time, the line being said or else silence */
- let saying=null,at=0,heard="",mic=0,quiet=0;const b64=u=>{let t="";for(let n=0;n<u.length;n++)t+=String.fromCharCode(u[n]);return btoa(t)},tick=()=>{if(ws.readyState!==1)return;const c=new Uint8Array(3200);if(saying){c.set(saying.subarray(at,at+3200));at+=3200;if(at>=saying.length){saying=null;clearTimeout(quiet);quiet=setTimeout(()=>{if(!fin&&!said.trim()&&!audio){log("  (he heard: "+heard.trim()+")");log("Zib: (no answer in 15 seconds)");next()}},15000)}}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(c),mimeType:"audio/pcm;rate=16000"}}}))};
+ let saying=null,at=0,heard="",mic=0,quiet=0,began=0,sent=0;const b64=u=>{let t="";for(let n=0;n<u.length;n++)t+=String.fromCharCode(u[n]);return btoa(t)},tick=()=>{if(ws.readyState!==1)return;if(!began)began=performance.now();/* as much sound as the clock says is due, so a slow timer cannot stretch the words apart */const due=Math.floor((performance.now()-began)*16)*2,n=Math.min(64000,due-sent);if(n<320)return;sent+=n;const c=new Uint8Array(n);if(saying){c.set(saying.subarray(at,at+n));at+=n;if(at>=saying.length){saying=null;clearTimeout(quiet);quiet=setTimeout(()=>{if(!fin&&!said.trim()&&!audio){log("  (he heard: "+heard.trim()+")");log("Zib: (no answer in 15 seconds)");next()}},15000)}}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(c),mimeType:"audio/pcm;rate=16000"}}}))};
  let said="",i=-1,audio=0,fin=false;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
  const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),inCart=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
  const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);return p.length?"You are jumping to get it right now: "+p.map(x=>x.name+", "+x.price).join("; ")+". Keep talking to the customer.":"No such product on this page."}
@@ -145,7 +145,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
  ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
  ws.onclose=e=>{if(!fin){log("closed "+e.code+" "+(e.reason||""));end()}};
  ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
-  if(m.setupComplete){send("[page]\n"+page+"\n[start] Greeting: "+j.hello);if(voice)mic=setInterval(tick,100);return}
+  if(m.setupComplete){send("[page]\n"+page+"\n[start] Greeting: "+j.hello);if(voice)mic=setInterval(tick,50);return}
   const sc=m.serverContent;
   if(sc){for(const p of sc.modelTurn?.parts||[])if(p.inlineData)audio+=p.inlineData.data.length*3/4|0;
    if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;if(sc.inputTranscription?.text)heard+=sc.inputTranscription.text;
