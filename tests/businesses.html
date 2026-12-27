@@ -12,6 +12,12 @@ const BRIEF=P.get("brief")==="1";
 /* &ears=1: the visitor's lines are spoken to him through an open microphone line, the way a real visitor talks, instead of being sent as text.
    The visitor's voice is made on the spot: a second talk is opened (site "test-reader") whose only job is to say the line out loud, in another voice. */
 const EARS=P.get("ears")==="1";
+/* What he is told after an action, in a spoken talk, when he has already spoken in that answer: the same words the page uses (widget: engine-voice.js). &once=0 leaves it out, to compare. */
+const ONCE=P.get("once")!=="0";
+const already=said=>{const w=said.split(/```|\n|\s{3,}/)[0].replace(/\s+/g," ").trim().slice(-300);return w?' You have already said this in this answer: "'+w+'". Do not say any of it again: go on only with what is new, or stop if nothing is.':""};
+/* a sentence after an action that says again what he said before it */
+let AGAIN=0,ACTED=0;
+const saidAgain=(pre,post)=>{const cw=x=>(x.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>=4||/\d/.test(w)),had=new Set(cw(pre));return(post.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[]).filter(t=>{const w=cw(t);return w.length>=3&&w.filter(x=>had.has(x)).length/w.length>=.6}).map(t=>t.trim())};
 /* &echo=0.2 (with ears): his own voice leaks back into the microphone line at that loudness while it plays, as it does from real speakers when the browser does not cancel it fully */
 const ECHO=Math.max(0,Math.min(1,+(P.get("echo")||0)));
 /* &site=test-auto: every business is run on that site row instead of its own, for example the row that works out the kind of business by itself */
@@ -166,7 +172,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
   if(saying){const mine=new Int16Array(saying.buffer.slice(saying.byteOffset+at,saying.byteOffset+Math.min(saying.length,at+n)));for(let q=0;q<mine.length;q++)add(q,mine[q]);at+=n;
    if(at>=saying.length){saying=null;clearTimeout(quiet);quiet=setTimeout(()=>{if(!fin&&!said.trim()&&!audio){log("  (he heard: "+heard.trim()+")");log("Zib: (no answer in 15 seconds)");next()}},15000)}}
   ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(c),mimeType:"audio/pcm;rate=16000"}}}))};
- let said="",i=-1,audio=0,fin=false;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
+ let said="",pre="",i=-1,audio=0,fin=false;const send=text=>ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text}]}],turnComplete:true}}));
  let asking="";const need=(S.form.match(/Fields: ([^.]*)\./)||["",""])[1].split(",").map(x=>x.trim()).filter(Boolean),have=new Set(),inCart=new Set(),shownNow=new Set(),nm=v=>[].concat(v||[]).map(id=>S.products.find(p=>p.id===id)).filter(Boolean);
  const res=f=>{const a=f.args||{};if(f.name==="show_products"){const p=nm(a.product_ids);if(!p.length)return"No such product on this page.";p.forEach(x=>shownNow.add(x.id));
    /* the same words the page gives him (widget: tools.js), with the other products that match the visitor's own words */
@@ -187,7 +193,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
  const cannotHave=()=>{if(!cannot.size||P.get("note")==="plain")return"";const names=S.products.filter(p=>[...cannot.keys()].some(w=>new RegExp("\\b(?:"+(CANNOT[w]||w+"(?:e?s)?")+")\\b").test((p.name+" "+(p.text||"")).toLowerCase()))).slice(0,12).map(p=>String(p.name).replace(/\s+/g," ").slice(0,60));
   return" The visitor told you they cannot have "+[...cannot.values()].join(", ")+"."+(names.length?" On this page these list it: "+names.join("; ")+". Never offer or bring one of them. If they ask about one, say that it has it and is not for them.":" Check what is in anything you offer against it.")};
  const end=()=>{if(fin)return;fin=true;clearInterval(mic);clearTimeout(quiet);try{ws.close()}catch{}done()};
- const next=()=>{clearTimeout(quiet);i++;if(i>=S.lines.length)return end();asking=S.lines[i];log("> "+S.lines[i]);said="";audio=0;const note=()=>ws.readyState===1&&ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE+cannotHave()}]}],turnComplete:false}}));if(NOTE&&!(voice&&P.get("note")==="mid"))note();if(NOTE&&voice&&P.get("note")==="mid")setTimeout(note,500);if(voice){heard="";at=0;saying=voice[i]}else send(S.lines[i])};
+ const next=()=>{clearTimeout(quiet);i++;if(i>=S.lines.length)return end();asking=S.lines[i];log("> "+S.lines[i]);said="";pre="";audio=0;const note=()=>ws.readyState===1&&ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE+cannotHave()}]}],turnComplete:false}}));if(NOTE&&!(voice&&P.get("note")==="mid"))note();if(NOTE&&voice&&P.get("note")==="mid")setTimeout(note,500);if(voice){heard="";at=0;saying=voice[i]}else send(S.lines[i])};
  ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
  ws.onclose=e=>{if(!fin){log("closed "+e.code+" "+(e.reason||""));end()}};
  ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
@@ -196,8 +202,8 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
   if(sc){if(sc.interrupted)log("  [he was cut off: the line took something for the visitor speaking]");for(const p of sc.modelTurn?.parts||[])if(p.inlineData){audio+=p.inlineData.data.length*3/4|0;if(ECHO&&voice){const u=Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0)),a=new Int16Array(u.buffer,0,u.length>>1);for(let q=0;q*1.5<a.length;q++)spk.push(a[Math.floor(q*1.5)])}}
    if(sc.outputTranscription?.text)said+=sc.outputTranscription.text;if(sc.inputTranscription?.text)heard+=sc.inputTranscription.text;
    if(sc.modelTurn||sc.outputTranscription){clearTimeout(ws.tm);ws.tm=0}
-   if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{if(i>=0)listenFor(voice?heard:S.lines[i]);if(voice&&i>=0)log("  (he heard: "+heard.trim()+")");/* text the voice model wrote but never spoke (code marks, formulas) is not part of what he said: the page drops it too */const words=said.split(/```|\n|\s{3,}/)[0].trim();log("Zib: "+(words||"(no words)"));next()},1400)}return}
-  if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:res(f)}}))}}))}};
+   if(sc.turnComplete&&(said.trim()||audio)){clearTimeout(ws.tm);ws.tm=setTimeout(()=>{if(i>=0)listenFor(voice?heard:S.lines[i]);if(voice&&i>=0)log("  (he heard: "+heard.trim()+")");/* text the voice model wrote but never spoke (code marks, formulas) is not part of what he said: the page drops it too */const words=said.split(/```|\n|\s{3,}/)[0].trim();log("Zib: "+(words||"(no words)"));if(pre.trim()&&words.length>pre.length){ACTED++;const ag=saidAgain(pre,words.slice(pre.length));if(ag.length){AGAIN++;log("  (after the action he said again: "+ag.join(" | ")+")")}}next()},1400)}return}
+  if(m.toolCall){clearTimeout(ws.tm);ws.tm=0;if(!pre)pre=said;log("  [does: "+(m.toolCall.functionCalls||[]).map(f=>f.name+" "+JSON.stringify(f.args)).join(" ; ")+"]");ws.send(JSON.stringify({toolResponse:{functionResponses:(m.toolCall.functionCalls||[]).map(f=>({id:f.id,name:f.name,response:{result:res(f)+(ONCE?already(said):"")}}))}}))}};
  setTimeout(()=>{if(!fin){log("time up");end()}},260000)})}
-(async()=>{o.textContent="many kinds of business | "+DAY;for(let n=0;n<Math.min(5,+(P.get("runs")||1));n++)for(const k of LIST)await run(k);if(P.get("mode")!=="greet")log("\nPRAISE OF HIS OWN: "+FOUND.length+" in "+ANSWERS+" answers"+(FOUND.length?" ("+FOUND.join(", ")+")":""));document.title="DONE praise "+FOUND.length+"/"+ANSWERS;log("\nALL DONE")})();
+(async()=>{o.textContent="many kinds of business | "+DAY;for(let n=0;n<Math.min(5,+(P.get("runs")||1));n++)for(const k of LIST)await run(k);if(P.get("mode")!=="greet")log("\nPRAISE OF HIS OWN: "+FOUND.length+" in "+ANSWERS+" answers"+(FOUND.length?" ("+FOUND.join(", ")+")":""));if(ACTED)log("SAID AGAIN AFTER AN ACTION: "+AGAIN+" in "+ACTED+" answers that had words before and after one");document.title="DONE praise "+FOUND.length+"/"+ANSWERS;log("\nALL DONE")})();
 </script>
