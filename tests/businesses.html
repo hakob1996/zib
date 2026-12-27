@@ -13,15 +13,15 @@ const BRIEF=P.get("brief")==="1";
    The visitor's voice is made on the spot: a second talk is opened whose only job is to say the line out loud, in another voice. */
 const EARS=P.get("ears")==="1";
 const PASS=(site,more)=>fetch("https://zib.heyzib.workers.dev/api/pass?site="+site+"&name=Zib&mood=friendly&talk=short"+(more||""),{cache:"no-store"});
-const sayIt=(site,line)=>new Promise(async res=>{let w,over=false;const parts=[],fin=()=>{if(over)return;over=true;try{w.close()}catch{}
+const sayIt=(site,line)=>new Promise(async res=>{let w,over=false,why="";const parts=[],fin=()=>{if(over)return;over=true;try{w.close()}catch{}
   /* his sound comes at 24,000 samples a second; a microphone line carries 16,000 */
-  let n=0;for(const p of parts)n+=p.length;const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}const a=new Int16Array(all.buffer,0,n>>1),out=new Int16Array(Math.floor(a.length*2/3));for(let i=0;i<out.length;i++){const x=i*1.5,k=Math.floor(x),g=x-k;out[i]=a[k]*(1-g)+(a[Math.min(a.length-1,k+1)]||0)*g}res(new Uint8Array(out.buffer))};
- try{const j=await(await PASS(site,"&gv=Kore")).json();if(!j.token)return res(null);w=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));w.binaryType="arraybuffer";
-  w.onopen=()=>w.send(JSON.stringify({setup:j.setup}));w.onclose=fin;
+  let n=0;for(const p of parts)n+=p.length;const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}const a=new Int16Array(all.buffer,0,n>>1),out=new Int16Array(Math.floor(a.length*2/3));for(let i=0;i<out.length;i++){const x=i*1.5,k=Math.floor(x),g=x-k;out[i]=a[k]*(1-g)+(a[Math.min(a.length-1,k+1)]||0)*g}const u=new Uint8Array(out.buffer);u.why=why;res(u)};
+ try{const j=await(await PASS(site,"&gv=Kore")).json();if(!j.token)return res({length:0,why:"no pass: "+JSON.stringify(j)});w=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));w.binaryType="arraybuffer";
+  w.onopen=()=>w.send(JSON.stringify({setup:j.setup}));w.onclose=e=>{why="closed "+e.code+" "+(e.reason||"");fin()};
   w.onmessage=e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
    if(m.setupComplete)return w.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:"[page]\nWebsite text:\nA sound check.\n[start] Greeting: "+line}]}],turnComplete:true}}));
-   const sc=m.serverContent;if(!sc)return;for(const p of sc.modelTurn?.parts||[])if(p.inlineData)parts.push(Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0)));if(sc.turnComplete)fin()};
-  setTimeout(fin,20000)}catch{res(null)}});
+   const sc=m.serverContent;if(!sc)return;for(const p of sc.modelTurn?.parts||[])if(p.inlineData)parts.push(Uint8Array.from(atob(p.inlineData.data),c=>c.charCodeAt(0)));if(sc.outputTranscription?.text)why+=sc.outputTranscription.text;if(sc.turnComplete)fin()};
+  setTimeout(fin,20000)}catch(e){res({length:0,why:String(e)})}});
 /* &note=1: a quiet reminder goes in before each thing the visitor says, to see whether it keeps his words plainer */
 const NOTE=P.get("note")==="1"?"[page] Before your next answer: describe with facts only. No opinion words such as great, perfect, nice, cozy, comfortable, ideal or a good choice, and no word of approval to start.":"";
 const log=x=>{if(!BRIEF||/^\n?(PRAISE|ALL DONE|====)/.test(x))o.textContent+="\n"+x;if(/^Zib: /.test(x)&&!/^Zib: Hi, I'm Zib/.test(x)){ANSWERS++;for(const m of x.slice(5).replace(/\bbest (fit|way|time|to)\b|\bfits? (you |them )?best\b/gi," ").match(PRAISE)||[]){const w=m.toLowerCase();if(!CUR.toLowerCase().includes(w)&&!/^(have|had) a (great|nice|lovely|wonderful)/.test(w)){FOUND.push(w);if(BRIEF)o.textContent+="\n  ["+w+"] "+x.slice(0,220)}}}};
@@ -137,7 +137,7 @@ async function greet(k){const S=TRAPS[k]&&P.get("set")==="traps"?TRAPS[k]:B[k],p
   log(k.toUpperCase().padEnd(11)+(j.own?"":"(plain greeting"+(j.why?": "+j.why:"")+") ")+j.hello+"   ["+((performance.now()-t1)/1000).toFixed(1)+" s]"+(j.raw&&P.get("raw")?"\n            raw: "+JSON.stringify(j.raw):""))}catch(e){log(k.toUpperCase()+" ERROR "+e)}
  await new Promise(r=>setTimeout(r,+(P.get("gap")||1500)))}
 function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="type")return typed(k);return new Promise(async done=>{const S=B[k];CUR=S.text;log("\n==== "+k.toUpperCase()+" ====");
- let voice=null;if(EARS){voice=[];for(const line of S.lines){const v=await sayIt(S.site,line);if(!v||v.length<8000){log("could not make the spoken line: "+line);voice=null;break}voice.push(v)}}
+ let voice=null;if(EARS){voice=[];for(const line of S.lines){let v=await sayIt(S.site,line);if(v.length<8000){await new Promise(r=>setTimeout(r,2500));v=await sayIt(S.site,line)}if(v.length<8000){log("could not make the spoken line: "+line+" ("+v.length+" bytes, "+v.why+")");voice=null;break}voice.push(v)}}
  let j;try{const r=await PASS(S.site,P.get("vt")?"&vt="+encodeURIComponent(P.get("vt")):"");j=await r.json();if(!j.token){log("pass failed "+r.status+" "+JSON.stringify(j));return done()}}catch(e){log("pass failed "+e);return done()}
  const page="Today for this visitor: "+DAY+"\n\nWebsite text:\n"+S.text+"\n\nProducts on this page (JSON):\n"+JSON.stringify(S.products)+(S.form?"\n\nForm on this page:\n"+S.form:"");
  const ws=new WebSocket(j.ws+"?access_token="+encodeURIComponent(j.token));ws.binaryType="arraybuffer";
