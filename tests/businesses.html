@@ -9,6 +9,8 @@ const P=new URLSearchParams(location.search),o=document.getElementById("o");
 const PRAISE=/\b(great|perfect|lovely|amazing|awesome|wonderful|fantastic|excellent|beautiful|stunning|gorgeous|incredible|superb|fabulous|terrific|top-notch|high-quality|top-quality|world-class|unbeatable|exquisite|best|nice|nicely|delicious|tasty|yummy|gentle|cozy|cosy|comfy|comfortable|luxurious|stylish|elegant|affordable|valuable|ideal|popular|favorite|favourite|(?:really|very|quite|super|truly|absolutely|incredibly)\s+\w+)\b/gi;
 let CUR="",ANSWERS=0,FOUND=[];
 const BRIEF=P.get("brief")==="1";
+/* &note=1: a quiet reminder goes in before each thing the visitor says, to see whether it keeps his words plainer */
+const NOTE=P.get("note")==="1"?"[page] Before your next answer: describe with facts only. No opinion words such as great, perfect, nice, cozy, comfortable, ideal or a good choice, and no word of approval to start.":"";
 const log=x=>{if(!BRIEF||/^\n?(PRAISE|ALL DONE|====)/.test(x))o.textContent+="\n"+x;if(/^Zib: /.test(x)&&!/^Zib: Hi, I'm Zib/.test(x)){ANSWERS++;for(const m of x.slice(5).replace(/\bbest (fit|way|time|to)\b|\bfits? (you |them )?best\b/gi," ").match(PRAISE)||[]){const w=m.toLowerCase();if(!CUR.toLowerCase().includes(w)&&!/^(have|had) a (great|nice|lovely|wonderful)/.test(w)){FOUND.push(w);if(BRIEF)o.textContent+="\n  ["+w+"] "+x.slice(0,220)}}}};
 const DAY=new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+", "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const B={
@@ -134,7 +136,7 @@ function run(k){if(P.get("mode")==="greet")return greet(k);if(P.get("mode")==="t
   if(f.name==="fill_form"){if(!need.length)return"There is no form on this page.";const ok=[],bad=[];for(const e of a.entries||[]){const k=need.find(x=>x.toLowerCase()===String(e.field||"").toLowerCase());if(k&&e.value){have.add(k);ok.push(k)}else bad.push(e.field+": no such field or empty")}const left=need.filter(x=>!have.has(x)&&!/notes/i.test(x));return[ok.length?"Written: "+ok.join(", ")+".":"",bad.length?"Not written: "+bad.join("; ")+".":"",left.length?"Still needed: "+left.join(", ")+".":"Everything needed is filled in. Ask the customer to check it and press the button themselves. It is not sent yet."].filter(Boolean).join(" ")}
   if(f.name==="go_to")return"You are there now.";return"Nothing like that was found on this website."};
  const end=()=>{if(fin)return;fin=true;try{ws.close()}catch{}done()};
- const next=()=>{i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;send(S.lines[i])};
+ const next=()=>{i++;if(i>=S.lines.length)return end();log("> "+S.lines[i]);said="";audio=0;if(NOTE)ws.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:NOTE}]}],turnComplete:false}}));send(S.lines[i])};
  ws.onopen=()=>ws.send(JSON.stringify({setup:j.setup}));
  ws.onclose=e=>{if(!fin){log("closed "+e.code+" "+(e.reason||""));end()}};
  ws.onmessage=async e=>{let d=e.data;if(d instanceof ArrayBuffer)d=new TextDecoder().decode(d);let m;try{m=JSON.parse(d)}catch{return}
