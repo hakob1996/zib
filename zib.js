@@ -4,6 +4,7 @@
 (function(){
   var me=document.currentScript;
   if(!me||!me.src||window.Pip||window.__zib)return;
+  try{if(window.frameElement&&window.frameElement.hasAttribute("data-zib-reads"))return}catch(e){}
   window.__zib=1;
   var home=new URL(".",me.src),off=function(){window.__zib=0};
   fetch(new URL("zib.json",home),{credentials:"omit",cache:"no-cache"})
