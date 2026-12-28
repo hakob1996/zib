@@ -209,6 +209,10 @@ function draw3(L,z,px){pace();if(lite_)px*=.6;if(ok===null)try{ok=setup()}catch(
   const F=(a,l,r=.052)=>{const e=u.map((x,i)=>x*Math.cos(a)+v[i]*Math.sin(a));fing(pc.map((x,i)=>x+e[i]*.08),pc.map((x,i)=>x+e[i]*l),r)};
   if(h.pose==="write"){const pe=[pc[0]-s*.13,pc[1]+.34,pc[2]+.02],ti=[pc[0]+s*.15,pc[1]-.30,pc[2]+.20],L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),pn=(a,b,r0,r1,c,d)=>draw("limb",{limb:1,A:a,B:L(a,b,.5),C:b,R:[r0,r1],kind:1,col:c,dark:d,gloss:.2});pn(pe,L(pe,ti,.80),.046,.046,[1,.76,.18],[.80,.42,.05]);pn(pe,L(pe,ti,.05),.05,.05,[1,.5,.55],[.7,.2,.35]);pn(L(pe,ti,.84),L(pe,ti,.95),.042,.016,[.96,.82,.64],[.7,.5,.35]);pn(L(pe,ti,.96),ti,.015,.008,[.12,.1,.18],[.05,.04,.1]);for(const k of[.36,.49,.62]){const q=L(pe,ti,k);fing([q[0]-s*.11,q[1]+.0,q[2]+.0],[q[0]+s*.045,q[1]-.012,q[2]+.055],.047)}fing([pc[0]-s*.05,pc[1]+.07,pc[2]+.08],[pc[0]+s*.0,pc[1]+.075,pc[2]+.13],.05)}
   else if(h.pose==="point"||h.pose==="chin"){F(0,.36,.055);F(.62,.17);F(1.0,.155)}else if(h.pose==="open"){F(-.5,.235);F(0,.26);F(.5,.235)}else{F(-.45,.19);F(0,.205);F(.45,.19)}if(h.pose!=="write")F(-1.45,.17)}
+ /* Some browsers draw 3D in another process. The picture is copied onto each small canvas right after it is drawn,
+    and there the copy could show the picture drawn before it: one creature in another's pose, changing every frame.
+    Reading one pixel back makes the browser finish this picture before it is copied. */
+ try{g.finish();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}catch{}
  return cv}
 return{render,WIDE,LOW}})();
 /* The creature. One body, used by the shop scene, the small poses and the maker. */
