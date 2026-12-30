@@ -19,7 +19,7 @@ h1,h2{font-family:"Schibsted Grotesk",Figtree,system-ui,sans-serif;font-weight:8
 header{background:var(--plum);color:#fff}header .w{display:flex;align-items:center;gap:6px 26px;flex-wrap:wrap;padding-block:14px}
 .logo{font:800 28px/1 "Schibsted Grotesk",Figtree,system-ui,sans-serif;text-decoration:none;margin-right:auto;padding:10px 0}header nav{display:flex;gap:4px 22px}header nav a{padding:10px 0;font-weight:600;text-decoration-thickness:2px;text-underline-offset:6px}header nav a:not([aria-current]):not(:hover){text-decoration:none}
 </style>
-<header><div class="w"><a class="logo" href="#home">Zib</a><nav aria-label="Main"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#home">Zib</a><nav aria-label="Main"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a></nav></div></header>
 
 <main id="v-home">
 <style>
@@ -102,7 +102,7 @@ details{border-top:2px solid var(--soft);padding:4px 0}details:last-child{border
 </main>
 
 <style>footer{background:#1d0d25;color:#fff}footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding-block:26px}footer p{max-width:none}footer nav{display:flex;gap:20px}footer a{padding:8px 0}</style>
-<footer><div class="w"><p>Zib is an AI. Early version, still being tested.</p><nav aria-label="Footer"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a></nav></div></footer>
+<footer><div class="w"><p>Zib is an AI. Early version, still being tested.</p><nav aria-label="Footer"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a></nav></div></footer>
 
 <script>
 {
@@ -365,7 +365,7 @@ const load=d=>{if(d&&typeof d==="object")for(const[k,,t,v]of T){const x=d[k];if(
 $("form").addEventListener("input",e=>{const k=e.target.name||e.target.id.slice(2);if(!(k in Y))return;Y[k]=e.target.value;$("ok").textContent="";$("mine").hidden=true;own=true;draw(true);wear();if(["hat","outfit","ears"].includes(k)){Z.sq=.8;Z.sv=0}});
 let own=false;const wear=()=>{try{window.Pip&&window.Pip.look(own?{...Y,name:Y.name.trim()||B}:{...OURS,name:B})}catch{}};
 const myLine=()=>{const o={name:Y.name.trim(),fur:Y.fur,ears:Y.ears,outfit:Y.outfit,cloth:Y.cloth,hat:Y.hat,voice:Y.voice,mood:Y.mood,talk:Y.talk},a=Object.entries(o).filter(([k,v])=>v&&v!==TPL[k]).map(([k,v])=>` data-${k}="${v.replace(/[^\p{L}\p{N} '#-]/gu,"")}"`).join("");return`<script src="https://heyzib.com/zib.js" data-agent="your-character-id"${a} async><`+`/script>`};
-$("form").onsubmit=e=>{e.preventDefault();keep();Z.act="cheer";setTimeout(()=>Z.act="",1500);$("ok").textContent=`${Y.name.trim()||"Your character"} is saved in this browser. Accounts are not open yet, so nothing was sent to us. This is your line of code, with your choices in it. It starts working when you get your character id from us.`;$("myline").textContent=myLine();$("mine").hidden=false};
+$("form").onsubmit=e=>{e.preventDefault();keep();Z.act="cheer";setTimeout(()=>Z.act="",1500);$("ok").textContent=`${Y.name.trim()||"Your character"} is saved in this browser. Accounts are by invitation for now, so nothing was sent to us. This is your line of code, with your choices in it. It starts working once you have an account: press Get an invite at the top of this page.`;$("myline").textContent=myLine();$("mine").hidden=false};
 $("mycopy").onclick=async()=>{try{await navigator.clipboard.writeText($("myline").textContent);$("mycopy").textContent="Copied"}catch{$("mycopy").textContent="Select the text to copy it"}setTimeout(()=>$("mycopy").textContent="Copy my line",1800)};
 {let n=0;const t=setInterval(()=>{if(!window.Pip&&++n<80)return;clearInterval(t);if(!window.Pip)return;if(own)wear();$("vh").textContent="Press the button and he says hello in this voice.";$("hear").hidden=false;$("hear").onclick=()=>{wear();window.Pip.talk()}},250)}
 $("again").onclick=()=>{Object.assign(Y,START);try{localStorage.removeItem(KEY)}catch{}$("ok").textContent="";$("mine").hidden=true;own=false;draw(true);wear()};
