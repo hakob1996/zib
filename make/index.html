@@ -17,9 +17,12 @@ h1,h2{font-family:"Schibsted Grotesk",Figtree,system-ui,sans-serif;font-weight:8
 
 <style>
 header{background:var(--plum);color:#fff}header .w{display:flex;align-items:center;gap:6px 26px;flex-wrap:wrap;padding-block:14px}
-.logo{font:800 28px/1 "Schibsted Grotesk",Figtree,system-ui,sans-serif;text-decoration:none;margin-right:auto;padding:10px 0}header nav{display:flex;gap:4px 22px}header nav a{padding:10px 0;font-weight:600;text-decoration-thickness:2px;text-underline-offset:6px}header nav a:not([aria-current]):not(:hover){text-decoration:none}
+.logo{font:800 28px/1 "Schibsted Grotesk",Figtree,system-ui,sans-serif;text-decoration:none;margin-right:auto;padding:10px 0}header nav{display:flex;align-items:center;gap:4px 22px}header nav a{flex:none;white-space:nowrap;padding:10px 0;font-weight:600;text-decoration-thickness:2px;text-underline-offset:6px}
+header .acct{gap:4px 16px}header .pill{background:var(--coral);color:var(--ink);padding:9px 16px;border-radius:999px;text-decoration:none!important}header .pill:hover{background:#ff937a}
+/* on a phone: the name and the account on the first row, the pages of the site on a row of their own */
+@media(max-width:700px){header .w{gap:2px 14px;padding-block:10px 8px}header nav[aria-label=Main]{order:3;flex:1 1 100%;gap:4px 24px}header .acct a{font-size:16px}header .pill{padding:8px 14px}}header nav a:not([aria-current]):not(:hover){text-decoration:none}
 </style>
-<header><div class="w"><a class="logo" href="#home">Zib</a><nav aria-label="Main"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#home">Zib</a><nav aria-label="Main"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a></nav><nav class="acct" aria-label="Account"><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a><a class="pill" href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a></nav></div></header>
 
 <main id="v-home">
 <style>
@@ -101,7 +104,7 @@ details{border-top:2px solid var(--soft);padding:4px 0}details:last-child{border
 <details><summary>What does it cost?</summary><p>We are testing with the first websites now. Prices come after that.</p></details></section></article></div>
 </main>
 
-<style>footer{background:#1d0d25;color:#fff}footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding-block:26px}footer p{max-width:none}footer nav{display:flex;gap:20px}footer a{padding:8px 0}</style>
+<style>footer{background:#1d0d25;color:#fff}footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding-block:26px}footer p{max-width:none}footer nav{display:flex;flex-wrap:wrap;gap:0 20px}footer a{flex:none;white-space:nowrap;padding:8px 0}</style>
 <footer><div class="w"><p>Zib is an AI. Early version, still being tested.</p><nav aria-label="Footer"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a></nav></div></footer>
 
 <script>
