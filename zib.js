@@ -5,6 +5,8 @@
   var me=document.currentScript;
   if(!me||!me.src||window.Pip||window.__zib)return;
   try{if(window.frameElement&&window.frameElement.hasAttribute("data-zib-reads"))return}catch(e){}
+  /* a page can say it wants to be without him: <html data-zib="off"> */
+  if(document.documentElement.getAttribute("data-zib")==="off")return;
   window.__zib=1;
   var home=new URL(".",me.src),off=function(){window.__zib=0};
   fetch(new URL("zib.json",home),{credentials:"omit",cache:"no-cache"})
