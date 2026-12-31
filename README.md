@@ -15,6 +15,7 @@ A website adds Zib with one line, pasted once just before `</body>`:
 | Path | What it is |
 | --- | --- |
 | `index.html`, `make/`, `docs/`, `ig/` | The website: home page, "Make yours" and the docs. `ig/` is the home page under the link on our Instagram. The three folders are written from `index.html` by a script in the source. |
+| `privacy/` | The privacy policy: what Zib keeps, who sees it, and how to have it deleted. |
 | `favicon.*`, `apple-touch-icon.png`, `og.png` | The icon, and the picture shown when the website is shared. |
 | `zib.js` | The small loader every website pastes. It never changes. |
 | `zib.json` | Tells the loader which version of Zib to load, with its checksum. |
