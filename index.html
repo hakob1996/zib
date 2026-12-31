@@ -24,7 +24,7 @@ h1,h2{font-family:"Schibsted Grotesk",Figtree,system-ui,sans-serif;font-weight:8
 try{if(sessionStorage.getItem("zib-counted"))return;sessionStorage.setItem("zib-counted","1")}catch(e){}
 let host="";try{host=new URL(document.referrer).hostname}catch(e){}
 const came=n=>new RegExp("(^|\\.)"+n+"$").test(host),from=ig||came("instagram\\.com")?"instagram":came("google\\.[a-z.]+")?"google":came("(facebook|fb)\\.com")?"facebook":came("tiktok\\.com")?"tiktok":came("(youtube\\.com|youtu\\.be)")?"youtube":!host||host===location.hostname?"direct":"other";
-if(navigator.sendBeacon)navigator.sendBeacon("https://zib-owner.heyzib.workers.dev/visit",new Blob([JSON.stringify({from})],{type:"text/plain"}))})()</script></head><body>
+if(navigator.sendBeacon)navigator.sendBeacon("https://app.heyzib.com/visit",new Blob([JSON.stringify({from})],{type:"text/plain"}))})()</script></head><body>
 
 <style>
 header{background:var(--plum);color:#fff}header .w{display:flex;align-items:center;gap:6px 26px;flex-wrap:wrap;padding-block:14px}
@@ -33,7 +33,7 @@ header .acct{gap:4px 16px}header .pill{background:var(--coral);color:var(--ink);
 /* on a phone: the name and the account on the first row, the pages of the site on a row of their own */
 @media(max-width:700px){header .w{gap:2px 14px;padding-block:10px 8px}header nav[aria-label=Main]{order:3;flex:1 1 100%;gap:4px 24px}header .acct a{font-size:16px}header .pill{padding:8px 14px}}header nav a:not([aria-current]):not(:hover){text-decoration:none}
 </style>
-<header><div class="w"><a class="logo" href="#home">Zib</a><nav aria-label="Main"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a></nav><nav class="acct" aria-label="Account"><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a><a class="pill" href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a></nav></div></header>
+<header><div class="w"><a class="logo" href="#home">Zib</a><nav aria-label="Main"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a></nav><nav class="acct" aria-label="Account"><a href="https://app.heyzib.com/login">Log in</a><a class="pill" href="https://app.heyzib.com/invite">Get an invite</a></nav></div></header>
 
 <main id="v-home">
 <style>
@@ -117,7 +117,7 @@ details{border-top:2px solid var(--soft);padding:4px 0}details:last-child{border
 </main>
 
 <style>footer{background:#1d0d25;color:#fff}footer .w{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding-block:26px 124px}/* room under the links for Zib's button, which rests on the bottom of the screen */footer p{max-width:none}footer nav{display:flex;flex-wrap:wrap;gap:0 20px}footer a{flex:none;white-space:nowrap;padding:8px 0}</style>
-<footer><div class="w"><p>Zib is an AI. Early version, still being tested.</p><nav aria-label="Footer"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://zib-owner.heyzib.workers.dev/invite">Get an invite</a><a href="https://zib-owner.heyzib.workers.dev/login">Log in</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></div></footer>
+<footer><div class="w"><p>Zib is an AI. Early version, still being tested.</p><nav aria-label="Footer"><a href="#home">Home</a><a href="#make">Make yours</a><a href="#docs">Docs</a><a href="https://app.heyzib.com/invite">Get an invite</a><a href="https://app.heyzib.com/login">Log in</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></div></footer>
 
 <script>
 {
